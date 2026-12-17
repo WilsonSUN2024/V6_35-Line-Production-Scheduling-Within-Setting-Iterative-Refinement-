@@ -401,33 +401,34 @@ const shortDate = new Intl.DateTimeFormat('en', {month:'short', day:'numeric', t
 
 // One demand-surge setting, played in all five rounds (within-setting iterative refinement). Every round starts on
 // Wednesday morning, when four new (rush) orders have just arrived, and runs through Friday. All orders are due this week.
-// The setting extends Version V1 of the earlier design with two more rush orders (CO144, CO148).
+// The setting (S2) extends Version V1 of the earlier design: two more rush orders (CO144, CO148), a second stainless
+// order due Friday whose material arrives on Friday (CO146), less galvanized material on Wednesday, and a larger CO147.
 // trapOrders: small orders whose changeover costs more than they earn (analysis label only, never shown).
 // decoyOrder: a small order that looks like a trap but can share the run of a larger order of the same material.
 // randomNumbers[day][machine]: pre-drawn numbers (Roll-Former, Flying Saw, Uncoiler, Pay-off Table), the same for every
 // participant and every round. A machine breaks down on a production day when its number is below its breakdown probability.
 // designId (A = order already open, R = rush order) is for analysis and is never shown to participants.
 // Best possible results (exact model with hindsight; see v6-parameters.html). Two benchmark plans, which differ here:
-// profit-driven (highest profitability: 6 of 8 on time) and completion rate-driven (highest completion rate, 7 of 8;
+// profit-driven (highest profitability: 5 of 8 on time) and completion rate-driven (highest completion rate, 7 of 8;
 // among plans with 7 on time, the most profitable). After each round the participant sees only the highest possible value
 // of each indicator, never the plans.
 const benchmarks = {
-  S1:{profitDriven:{onTime:6, profit:381297.70}, completionDriven:{onTime:7, profit:307461.90}}};
+  S2:{profitDriven:{onTime:5, profit:369742.80}, completionDriven:{onTime:7, profit:337586.00}}};
 const bestOnTime = version => benchmarks[version].completionDriven.onTime;
 const bestProfit = version => benchmarks[version].profitDriven.profit;
-const setting = {version:"S1", trapOrders:["CO142", "CO148"], decoyOrder:"CO144",
+const setting = {version:"S2", trapOrders:["CO142", "CO148"], decoyOrder:"CO144",
    customerOrders:[
     {"id": "CO141", "product": "D3510S4", "quantity": 19000, "arrival": "2022-07-13", "due": "2022-07-14", "designId": "A1"},
     {"id": "CO142", "product": "D3550AL10", "quantity": 300, "arrival": "2022-07-13", "due": "2022-07-14", "designId": "A2"},
     {"id": "CO143", "product": "D3550GA10", "quantity": 24000, "arrival": "2022-07-13", "due": "2022-07-14", "announced": true, "designId": "R1"},
     {"id": "CO144", "product": "D3510S4", "quantity": 1000, "arrival": "2022-07-13", "due": "2022-07-14", "announced": true, "designId": "R4"},
     {"id": "CO145", "product": "D3515GA", "quantity": 12000, "arrival": "2022-07-13", "due": "2022-07-15", "designId": "A3"},
-    {"id": "CO146", "product": "D3510GA", "quantity": 7000, "arrival": "2022-07-13", "due": "2022-07-15", "designId": "A4"},
-    {"id": "CO147", "product": "D3575GA10", "quantity": 24000, "arrival": "2022-07-13", "due": "2022-07-15", "announced": true, "designId": "R2"},
+    {"id": "CO146", "product": "D3510S4", "quantity": 5000, "arrival": "2022-07-13", "due": "2022-07-15", "designId": "A4"},
+    {"id": "CO147", "product": "D3575GA10", "quantity": 27000, "arrival": "2022-07-13", "due": "2022-07-15", "announced": true, "designId": "R2"},
     {"id": "CO148", "product": "D3550AL10", "quantity": 400, "arrival": "2022-07-13", "due": "2022-07-15", "announced": true, "designId": "R3"}],
    openingFinished:{"D3510S4": 0, "D3550GA10": 0, "D3575GA10": 0, "D3550AL10": 0, "D3515GA": 500, "D3510GA": 0},
-   openingRaw:{"5.210S422": 20000, "5.210GA20": 63100, "5.210AL40": 24300},
-   rawArrivals:[{"date": "2022-07-14", "material": "5.210GA20", "quantityFt": 47000}],
+   openingRaw:{"5.210S422": 20000, "5.210GA20": 36000, "5.210AL40": 24300},
+   rawArrivals:[{"date": "2022-07-14", "material": "5.210GA20", "quantityFt": 60000}, {"date": "2022-07-15", "material": "5.210S422", "quantityFt": 5000}],
    openingProducedSincePm:{"Roll-Former": 321200, "Flying Saw": 228600, "Uncoiler": 83000, "Pay-off Table": 68200},
    randomNumbers:[[0.52, 0.66, 0.71, 0.77], [0.15, 0.48, 0.64, 0.69], [0.15, 0.71, 0.83, 0.58]]};
 // Rounds: the same setting five times. From Round 2 on, each day starts with the participant's decisions for that day
