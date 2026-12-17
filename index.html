@@ -1859,7 +1859,10 @@ function answerInformationRequest(question, state, previousRequest) {
   // A reply that names a material after "Which raw material…?" is answered as that question.
   const pendingRaw = previousRequest?.outcome === 'clarification' && ['raw-inventory', 'raw-delivery'].includes(previousRequest.pending) &&
     (rawCodes.length > 0 || aliasCodes.length > 0) ? previousRequest.pending : null;
-  const deliveries = /\b(ARRIV\w*|DELIVER\w*|RECEIPTS?|INCOMING|COMING|REPLENISH\w*|RESTOCK\w*)\b/.test(query) || pendingRaw === 'raw-delivery';
+  // Questions about future supply count as delivery questions: "Will we have more 5.210S422?", "Is more GA20 on order?".
+  const deliveries = /\b(ARRIV\w*|DELIVER\w*|RECEIPTS?|INCOMING|COMING|REPLENISH\w*|RESTOCK\w*|EXPECTED|SCHEDULED|SHIPMENTS?|SHIPPED|IN TRANSIT|ON ORDER|SUPPL(Y|IES)|INBOUND)\b/.test(query) ||
+    /\b(WILL|GOING TO|DO|DOES|ARE|IS)\b.*\b(HAVE|GET|RECEIVE|BE)\b.*\bMORE\b/.test(query) || /\bMORE\b.*\b(LATER|THIS WEEK|TOMORROW|THURSDAY|FRIDAY)\b/.test(query) ||
+    pendingRaw === 'raw-delivery';
   const raw = rawCodes.length || pendingRaw || /\b(RAW MATERIALS?|COILS?)\b/.test(query) ||
     (!finished && (stock || deliveries) && aliasCodes.length > 0) ||
     // "When is the next delivery?" with no material named: report every scheduled raw material delivery.
@@ -2073,7 +2076,8 @@ function answerInformationRequest(question, state, previousRequest) {
       if (upcoming) return code + ': ' + ([arrivedToday, expected].filter(Boolean).join(' ') || 'No further deliveries are scheduled for this round.');
       const quantity = state.raw[code];
       if (quantity === undefined) return code + ': current raw material inventory is unavailable.';
-      return code + ' raw material inventory: ' + feet(quantity) + '.' + (!quantity && expected ? ' ' + expected : '');
+      // Stock on hand always comes with what is still to arrive this round.
+      return code + ' raw material inventory: ' + feet(quantity) + '.' + (arrivedToday ? ' (' + arrivedToday.replace(/\.$/, '') + '.)' : '') + ' ' + (expected || 'No further deliveries are scheduled for this round.');
     }).join(' ');
     return reply(!upcoming && codes.some(code => !Object.hasOwn(state.raw, code)) ? 'unavailable' : 'answered', coilNote + text, [], 'raw-inventory');
   }
