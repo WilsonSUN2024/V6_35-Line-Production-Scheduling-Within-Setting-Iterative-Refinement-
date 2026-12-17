@@ -1,0 +1,2427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Line 35 Production Scheduling</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f0ef;color:#181a1e;font:16px/1.5 system-ui,sans-serif}
+header{background:#fff;border-bottom:1px solid #d4d2d2}
+nav,main{max-width:1360px;margin:auto;padding:0 28px}
+nav{min-height:69px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+nav strong{font-size:1.35rem}
+nav{flex-wrap:wrap;row-gap:8px;padding-top:8px;padding-bottom:8px}
+nav div{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav strong,nav div>*{white-space:nowrap}
+[hidden]{display:none!important}
+.jump-field{display:flex;align-items:center;gap:8px;margin-left:auto;padding:4px 10px;border:1px dashed #b8860b;border-radius:6px;background:#fff8e6;color:#6b4e00;font-size:.9rem;white-space:nowrap}
+.jump-field select{width:auto;padding:4px 8px}
+.welcome-card{max-width:860px;margin:24px auto 0;padding:clamp(20px,4vw,32px)}
+.welcome-card h1{margin-bottom:22px}
+.intro-content h2{margin:14px 0 2px}
+.welcome-card .start-row{display:flex;justify-content:flex-end;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:20px}
+.participant-field{flex:1;min-width:min(100%,220px);max-width:320px;margin-right:auto}
+.participant-field label{display:block;font-weight:600;margin-bottom:4px}
+.data-export{border-top:1px solid #dedfe2;margin-top:20px;padding-top:16px}
+.data-export h2{font-size:1.05rem}
+.data-export .submit-actions{margin-top:8px}
+main{padding-top:24px;padding-bottom:48px}
+h1{font-size:clamp(1.8rem,4vw,2.35rem);line-height:1.15;margin:4px 0 8px}
+h2{font-size:1.3rem;margin:0 0 10px}
+p{margin:0 0 12px}
+time,.muted,output{color:#50545a}
+.day-context{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:8px}
+.week-progress{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.week-progress li{border-top:3px solid #d3d4d7;min-width:36px;padding-top:2px;text-align:center;color:#50545a;font-size:.875rem}
+.week-progress [aria-current="step"]{border-color:#103668;color:#103668;font-weight:700}
+.plan-day{color:#50545a;margin-bottom:3px}
+
+.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:28px}
+.card{background:#fff;border:1px solid #c9cbd0;border-radius:9px;padding:17px;min-width:0}
+.request{grid-column:1/-1}
+.request form,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.request-history{margin:12px 0 0;padding:0;list-style:none}
+.request-history:empty{display:none}
+.request-history li{border-top:1px solid #dedfe2;padding:9px 0;overflow-wrap:anywhere}
+.request-history p{margin:0 0 5px}
+.request-history .question-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.request-history .question-line p{margin:0}
+.request-history .answer{margin-top:5px;padding:8px 10px;border-left:3px solid #103668;background:#f6f8fc;border-radius:4px}
+.request-history .answer p{margin:0 0 5px}
+.request-history .answer p:last-child{margin-bottom:0}
+.view-again{padding:3px 10px;font-size:.88rem}
+.answer-hint{margin:8px 0 0;color:#50545a;font-size:.88rem}
+#assignment input[type="checkbox"]{width:auto}
+.request label{display:block;color:#50545a;margin-bottom:8px}
+.request input{flex:1;min-width:min(100%,220px);background:#f2f2f3;border-color:#e4e4e6}
+.task-banner{margin:14px 0 0;padding:12px 16px;border:1px solid #c5d5ec;border-left:5px solid #103668;border-radius:6px;background:#eef3fb;color:#14284a}
+.task-banner:empty{display:none}
+.voice-button{display:inline-flex;align-items:center;gap:6px}
+.voice-button[aria-pressed="true"]{background:#fdecea;border-color:#c0392b;color:#922717}
+.voice-status{margin:6px 0 0;color:#50545a;font-size:.9rem}
+.voice-status:empty{display:none}
+input,select,button{font:inherit;border:1px solid #aeb2ba;border-radius:5px;padding:7px 10px;color:inherit}
+input,select{width:100%;background:#fff;min-width:0}
+button{cursor:pointer;background:#f7f7f8;font-weight:600}
+button:disabled{cursor:default;color:#555;background:#f1f1f2;border-color:#ececef}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #235389;outline-offset:2px}
+.link{border:0;background:none;color:#123d75;text-decoration:underline;padding:0}
+.primary{background:#103668;color:white;border-color:#103668}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border:1px solid #d3d4d7;padding:8px;text-align:left;white-space:nowrap}
+th{background:#eeeff1}
+.customer-orders th{white-space:normal}
+.customer-orders th,.customer-orders td{padding:8px 6px}
+.customer-orders tr[data-prepared] td{background:#e7f5ea;border-color:#c6dfcb}
+.customer-orders tr[data-prepared] .order-status{color:#20542e;font-weight:700}
+.week-progress [data-completed]{border-color:#537894}
+#execution-status:empty{display:none}
+.time-breakdown{margin:0;padding-inline-start:16px;list-style:none}
+#time-warning{margin:4px 0 0;color:#922717}
+.submit-actions{display:flex;gap:6px;flex-wrap:wrap}
+.numeric{text-align:right;font-variant-numeric:tabular-nums}
+.plan{display:flex;flex-direction:column;min-height:310px}
+.plan table{min-width:420px}
+.plan td select{min-width:8.6rem}
+.plan td input{min-width:5rem}
+.plan .remove-row{padding:5px 8px}
+.plan th,.plan td{padding:8px 6px}
+.plan th{white-space:normal}
+.actions{justify-content:space-between;border-top:1px solid #dedfe2;padding-top:12px;margin-top:auto}
+#add,#add-pm{margin:12px 0 20px}
+.plan-buttons{display:flex;gap:8px;flex-wrap:wrap;align-self:flex-start}
+.pm-row td{background:#f4f6f9}
+.prefill-note{margin:0 0 10px;padding:8px 12px;border-left:4px solid #537894;background:#f1f5f9;border-radius:4px;color:#1f3550}
+#execution-status.breakdown{color:#922717;font-weight:600}
+#execution-status.notice{color:#922717;font-weight:600}
+.customer-orders tr[data-new] td{background:#e8f0fb;border-color:#c5d5ec}
+.customer-orders tr[data-new] .order-status{color:#103668;font-weight:700}
+output:not(:empty){display:block;margin-top:8px}
+.performance-card{max-width:860px;margin:24px auto 0;padding:clamp(20px,4vw,32px)}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}
+.metric{border:1px solid #c9cbd0;border-radius:9px;padding:17px;min-width:0}
+.metric h2{font-size:1.05rem;margin:0}
+.metric-value{display:block;font-size:2.2rem;font-weight:700;line-height:1.2;color:#103668;margin:6px 0 8px;font-variant-numeric:tabular-nums}
+.metric p{color:#50545a;margin:0}
+.metric p.best-possible{color:#1f2328;font-weight:600;margin:8px 0 10px;padding:8px 10px;background:#eef3fa;border-radius:6px}
+
+.best-progress{margin:4px 0 12px}
+.progress-label{display:flex;justify-content:space-between;gap:8px;color:#50545a;font-size:.95rem;margin-bottom:5px}
+.progress-label b{color:#1f2328;font-variant-numeric:tabular-nums}
+.progress-track{height:14px;background:#e3e6ea;border-radius:7px;overflow:hidden}
+.progress-note{display:block;color:#50545a;font-size:.9rem;margin-top:4px}
+.progress-fill{height:100%;width:0;background:#1d5fae;border-radius:7px}
+@media (forced-colors:active){.progress-track{border:1px solid CanvasText}.progress-fill{background:Highlight}}
+td .best-line{display:block;color:#50545a;font-size:.9em}
+.profit-breakdown{margin-top:12px;font-size:.95rem}
+.profit-breakdown th{background:none;font-weight:400;white-space:normal}
+.profit-breakdown tr:last-child>*{font-weight:700}
+.performance-card .start-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:8px}
+.summary-card{max-width:1100px;margin:24px auto 0;padding:clamp(20px,4vw,32px)}
+.summary-episode{border-top:1px solid #dedfe2;margin-top:24px;padding-top:18px}
+.summary-episode h2{margin-bottom:4px}
+.summary-facts{margin:10px 0;padding-inline-start:20px}
+.summary-facts li{margin-bottom:4px}
+.summary-card details{margin:10px 0}
+.summary-card summary{cursor:pointer;font-weight:600;color:#123d75}
+.summary-card td{white-space:normal;vertical-align:top}
+.summary-card .divider td{background:#fdf3e7;color:#7a4a10;font-weight:600}
+dialog{width:min(860px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #c9cbd0;border-radius:9px;padding:24px}
+#review{width:min(560px,calc(100% - 32px))}
+#review ul{padding-left:20px}
+#review li{margin:4px 0}
+.review-note{background:#fff6e0;border-left:4px solid #b07a00;padding:8px 12px;border-radius:4px}
+dialog::backdrop{background:#181a1e55}
+#briefing h3{font-size:1.02rem;margin:16px 0 4px}
+#briefing td{white-space:normal;vertical-align:top}
+#briefing form{margin-top:16px}
+.downtime-options{border:1px solid #c9cbd0;border-radius:6px;margin:12px 0;padding:10px 14px}
+.downtime-options label{display:flex;gap:8px;align-items:center;margin:6px 0}
+.history{margin-bottom:14px}
+.history summary{cursor:pointer;font-weight:600;color:#123d75}
+.history td,.history th{white-space:normal}
+.round-history{margin-top:20px}
+@media(max-width:760px){nav,main{padding-left:16px;padding-right:16px}.workspace,.metrics{grid-template-columns:1fr}nav{flex-wrap:wrap;padding-top:10px;padding-bottom:10px}nav div{gap:12px}}
+</style>
+</head>
+<body>
+<header><nav><strong>Line 35 Production Scheduling</strong><label id="episode-jump-field" class="jump-field" hidden>Jump to round <select id="episode-jump"><option value="">Select</option><option value="1">Round 1</option><option value="2">Round 2</option><option value="3">Round 3</option><option value="4">Round 4</option><option value="5">Round 5</option></select><span id="research-version" class="muted"></span></label><div id="schedule-navigation" hidden><button id="briefing-link" class="link" type="button" hidden>Round briefing</button><button id="instructions" class="link" type="button">Instructions</button><a id="research-parameters" class="link" href="v6-parameters.html" target="_blank" rel="noopener">Research Parameters</a><span id="episode-label">Round 1 of 5</span></div></nav></header>
+<main id="welcome">
+  <article class="card welcome-card" aria-labelledby="welcome-title">
+    <h1 id="welcome-title">Welcome to Line 35</h1>
+    <div class="intro-content" id="welcome-content">
+      <h2>Your Role</h2>
+      <p>You are the production manager for Line 35.</p>
+      <h2>Your Goal</h2>
+      <p>Prepare each customer order in full by its manufacturing due date, and earn as much profit as you can from the orders you prepare.</p>
+      <h2>Your Task</h2>
+      <p>Each round starts on a Wednesday morning, when new customer orders have just arrived. From Wednesday through Friday, decide each day what to produce, how much to make, and in what sequence. Then choose which customer orders to prepare with the finished goods available. Use <strong>Information Request</strong> if you need more information to make either decision. The warehouse already holds some finished goods and raw material at the start of each round.</p>
+      <h2>Machines</h2>
+      <p>Line 35 has four machines: the <strong>Uncoiler</strong>, <strong>Roll-Former</strong>, <strong>Flying Saw</strong>, and <strong>Pay-off Table</strong>. Each machine wears as the line produces, and a more worn machine is more likely to break down. Each machine is checked separately every production day; if any machine breaks down, production stops for the whole day. You can schedule preventive maintenance for one or more machines in your daily production plan: maintenance takes 2 hours however many machines you choose. Use <strong>Information Request</strong> to check the condition of the machines.</p>
+      <h2>The Experiment</h2>
+      <p>You will play the same week five times: every round has the same orders, stock and machine condition, and the same events happen if you make the same decisions. From Round 2 on, your decisions from the round before are filled in for each day. Change any of them to try to do better.</p>
+      <h2>Your Results</h2>
+      <p>At the end of each round, you will see your order completion rate (how many orders were prepared by their manufacturing due dates) and the profitability of the orders you prepared, with a table of your results in all rounds so far.</p>
+      <p>For an overview of how Line 35 operates, select <button class="link" data-explore type="button">Explore Line 35</button>.</p>
+      <output data-explore-status role="status"></output>
+    </div>
+    <div class="start-row">
+      <div class="participant-field"><label for="participant-id">Participant ID</label><input id="participant-id" autocomplete="off" spellcheck="false" aria-describedby="participant-hint"><span class="muted" id="participant-hint">Enter your Participant ID to begin.</span></div>
+      <button class="primary" id="start-episode" type="button" disabled>Start Round 1</button>
+    </div>
+  </article>
+</main>
+<main id="scheduling" hidden>
+  <div class="day-context">
+    <ol class="week-progress" aria-label="Weekly progress">
+      <li aria-current="step">Wed</li><li>Thu</li><li>Fri</li>
+    </ol>
+  </div>
+  <h1 id="schedule-title" tabindex="-1">Plan today’s production</h1>
+  <p id="schedule-description">Choose the products, quantities, and production sequence for today.</p>
+  <p class="task-banner" id="task-banner" role="status"></p>
+  <details class="card history" id="history-panel" hidden><summary id="history-summary">Results of your previous rounds</summary><div class="table-wrap"><table aria-label="Results of your previous rounds">
+    <thead><tr><th scope="col">Round</th><th scope="col">Order completion rate</th><th scope="col" class="numeric">Prepared order profitability</th><th scope="col">Orders prepared late</th><th scope="col">Orders not prepared</th></tr></thead>
+    <tbody id="history-rows"></tbody></table></div></details>
+  <div class="workspace">
+    <section class="card request" aria-labelledby="request-title">
+      <h2 id="request-title">Information Request</h2>
+      <label for="question">What information would you like to know?</label>
+      <form id="request-form"><input id="question" placeholder="Enter your question..." required><button id="voice-button" class="voice-button" type="button" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg><span id="voice-label">Speak</span></button><button id="request-button" disabled>Request information</button></form>
+      <p class="voice-status" id="voice-status" role="status"></p>
+      <p class="answer-hint" id="answer-hint" hidden>An answer closes when you continue with anything else. Select <strong>View again</strong> to see it again.</p>
+      <ol class="request-history" id="request-history" aria-label="Today’s information requests" aria-live="polite" aria-relevant="additions"></ol>
+    </section>
+    <section class="card" aria-labelledby="orders-title">
+      <h2 id="orders-title">Customer Orders</h2>
+      <div class="table-wrap"><table class="customer-orders">
+        <thead><tr><th scope="col">Order</th><th scope="col">Product</th><th scope="col">Required raw material</th><th scope="col" class="numeric">Required (ft)</th><th scope="col">Manufacturing due date</th><th scope="col">Status</th></tr></thead>
+        <tbody id="customer-order-rows"></tbody>
+      </table></div>
+    </section>
+    <form class="card plan" id="plan" aria-labelledby="plan-title" novalidate>
+      <h2 id="plan-title">Today’s Production Plan</h2>
+      <p class="plan-day"><time id="plan-date" datetime="2022-07-13">Wednesday, July 13</time></p>
+      <p>Available daily production time: <span id="daily-production-time"></span></p>
+      <p class="prefill-note" id="prefill-note" hidden></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Sequence</th><th scope="col">Product</th><th scope="col">Quantity (ft)</th><th scope="col">Planned time</th><th scope="col">Actions</th></tr></thead>
+        <tbody id="plan-rows"></tbody>
+      </table></div>
+      <div class="plan-buttons"><button id="add" type="button">+ Add product</button><button id="add-pm" type="button">+ Add preventive maintenance</button></div>
+      <p id="execution-status" role="status"></p>
+      <div class="actions"><div aria-live="polite">
+        <strong id="planned-total">Total planned time · 0 h</strong>
+        <ul class="time-breakdown" id="time-breakdown">
+          <li id="planned-production">Production · 0 h</li>
+          <li id="planned-changeover" hidden></li>
+          <li id="planned-pm" hidden></li>
+        </ul>
+        <p id="time-warning" hidden></p>
+      </div><div class="submit-actions"><button id="submit-production" type="submit" class="primary">Submit production schedule</button><button id="assign-inventory" type="button" class="primary">Prepare customer orders</button></div></div>
+      <output id="plan-status" role="status"></output>
+    </form>
+  </div>
+</main>
+<main id="performance" hidden>
+  <article class="card performance-card" aria-labelledby="performance-title">
+    <h1 id="performance-title" tabindex="-1">Round 1 results</h1>
+    <p class="muted" id="performance-period"></p>
+    <div class="metrics">
+      <section class="metric" aria-labelledby="on-time-title">
+        <h2 id="on-time-title">Order completion rate</h2>
+        <span class="metric-value" id="on-time-rate"></span>
+        <p id="on-time-detail"></p>
+        <p class="best-possible" id="on-time-best"></p>
+        <div class="best-progress"><div class="progress-label"><span>Compared with the highest possible</span><b id="on-time-pct"></b></div><div class="progress-track" id="on-time-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="on-time-pct"><div class="progress-fill" id="on-time-fill"></div></div><span class="progress-note" id="on-time-note"></span></div>
+      </section>
+      <section class="metric" aria-labelledby="profit-title">
+        <h2 id="profit-title">Prepared order profitability</h2>
+        <span class="metric-value" id="profit-total"></span>
+        <p id="profit-detail"></p>
+        <p class="best-possible" id="profit-best"></p>
+        <div class="best-progress"><div class="progress-label"><span>Compared with the highest possible</span><b id="profit-pct"></b></div><div class="progress-track" id="profit-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="profit-pct"><div class="progress-fill" id="profit-fill"></div></div><span class="progress-note" id="profit-note"></span></div>
+        <table class="profit-breakdown" aria-label="Profit breakdown"><tbody>
+          <tr><th scope="row">Revenue</th><td class="numeric" id="profit-revenue"></td></tr>
+          <tr><th scope="row">Cost</th><td class="numeric" id="profit-cost"></td></tr>
+          <tr><th scope="row">Late preparation penalty</th><td class="numeric" id="profit-penalty"></td></tr>
+          <tr><th scope="row">Preventive maintenance</th><td class="numeric" id="profit-pm"></td></tr>
+          <tr><th scope="row">Repairs</th><td class="numeric" id="profit-repair"></td></tr>
+          <tr><th scope="row">Profit</th><td class="numeric" id="profit-net"></td></tr>
+        </tbody></table>
+      </section>
+    </div>
+    <section aria-labelledby="problem-title"><h2 id="problem-title">Orders not completed on time</h2><ul id="problem-orders"></ul></section>
+    <section class="round-history" aria-labelledby="round-history-title"><h2 id="round-history-title">Your results in all rounds</h2><div class="table-wrap"><table aria-label="Your results in all rounds">
+      <thead><tr><th scope="col">Round</th><th scope="col">Order completion rate</th><th scope="col" class="numeric">Prepared order profitability</th><th scope="col">Orders prepared late</th><th scope="col">Orders not prepared</th></tr></thead>
+      <tbody id="round-history-rows"></tbody></table></div></section>
+    <section class="data-export" aria-labelledby="data-export-title">
+      <h2 id="data-export-title">Round data</h2>
+      <p id="data-export-status"></p>
+      <div class="submit-actions"><button type="button" id="download-csv">Download CSV</button><button type="button" id="download-json">Download JSON</button></div>
+    </section>
+    <div class="start-row"><span class="muted" id="next-episode-note"></span><button class="primary" id="start-next-episode" type="button" disabled>Start Round 2</button></div>
+  </article>
+</main>
+<main id="summary" hidden>
+  <article class="card summary-card" aria-labelledby="summary-title">
+    <h1 id="summary-title" tabindex="-1">Your results across the five rounds</h1>
+    <p class="muted">A record of your outcomes, information requests and decisions in each round.</p>
+    <div class="table-wrap"><table aria-label="Results by round">
+      <thead><tr><th scope="col">Round</th><th scope="col">Order completion rate</th><th scope="col" class="numeric">Prepared order profitability</th><th scope="col" class="numeric">Information requests</th></tr></thead>
+      <tbody id="summary-overview"></tbody>
+    </table></div>
+    <div id="summary-episodes"></div>
+    <section class="data-export" aria-labelledby="summary-export-title">
+      <h2 id="summary-export-title">Summary data</h2>
+      <p id="summary-export-status"></p>
+      <div class="submit-actions"><button type="button" id="download-summary">Download summary CSV</button></div>
+    </section>
+  </article>
+</main>
+<dialog id="briefing" aria-labelledby="briefing-title">
+  <h2 id="briefing-title">Round briefing</h2>
+  <h3>This morning</h3>
+  <p id="briefing-event"></p>
+  <h3>Your task</h3>
+  <p id="briefing-task"></p>
+  <form method="dialog"><button class="primary" id="briefing-start">Start planning</button></form>
+</dialog>
+<dialog id="downtime-pm" aria-labelledby="downtime-title">
+  <h2 id="downtime-title">Machine breakdown</h2>
+  <p id="downtime-message"></p>
+  <p>The line is down for the rest of today while the repair is done. You can carry out preventive maintenance on other machines during the downtime. It does not use production time; the usual maintenance cost is charged for each machine.</p>
+  <form id="downtime-form">
+    <fieldset class="downtime-options"><legend>Preventive maintenance during the downtime</legend><div id="downtime-options"></div></fieldset>
+    <output id="downtime-status" role="status"></output>
+    <div class="submit-actions">
+      <button type="submit" class="primary" id="downtime-confirm">Maintain selected machines</button>
+      <button type="button" id="downtime-skip">No maintenance</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="help" aria-labelledby="help-title">
+  <h2 id="help-title">Instructions</h2>
+  <div class="intro-content" id="help-content"></div>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<dialog id="assignment" aria-labelledby="assignment-title">
+  <h2 id="assignment-title">Prepare customer orders</h2>
+  <p id="assignment-summary"></p>
+  <form id="assignment-form">
+    <div class="table-wrap" id="assignment-options" hidden><table>
+      <thead><tr><th scope="col">Prepare</th><th scope="col">Order</th><th scope="col">Product</th><th scope="col">Required (ft)</th><th scope="col">Manufacturing due date</th></tr></thead>
+      <tbody id="assignment-rows"></tbody>
+    </table></div>
+    <p id="assignment-selection"></p>
+    <output id="assignment-status" role="status"></output>
+    <div class="submit-actions">
+      <button type="submit" class="primary" id="confirm-assignment" disabled>Confirm order preparation</button>
+      <button type="button" id="skip-assignment">Skip order preparation</button>
+      <button type="button" id="close-assignment">Back</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="review" aria-labelledby="review-title" aria-describedby="review-note">
+  <h2 id="review-title">Check before you confirm</h2>
+  <p id="review-intro"></p>
+  <ul id="review-list"></ul>
+  <p id="review-total"></p>
+  <p class="review-note" id="review-note"></p>
+  <div class="submit-actions">
+    <button type="button" class="primary" id="review-confirm">Confirm</button>
+    <button type="button" id="review-back">Go back and edit</button>
+  </div>
+</dialog>
+<template id="plan-row">
+  <tr><td class="sequence"></td><td><select required><option value="">Select product</option><option>D3510S4</option><option>D3550GA10</option><option>D3575GA10</option><option>D3550AL10</option><option>D3515GA</option><option>D3510GA</option></select></td>
+  <td><input required type="number" min="0" step="100"></td><td class="planned-time">—</td><td><button class="remove-row" type="button">Remove</button></td></tr>
+</template>
+<template id="pm-row">
+  <tr class="pm-row"><td class="sequence">PM</td><td><select required><option value="">Select machine</option><option>Roll-Former</option><option>Flying Saw</option><option>Uncoiler</option><option>Pay-off Table</option></select></td>
+  <td>—</td><td class="planned-time">—</td><td><button class="remove-row" type="button">Remove</button></td></tr>
+</template>
+<script>
+const byId = id => document.getElementById(id);
+// A round covers Wednesday to Friday of one week.
+let dates = ['2022-07-13','2022-07-14','2022-07-15'];
+const dailyHours = 9;
+byId('daily-production-time').textContent = dailyHours + ' h';
+const rates = {"D3510S4": 3300, "D3550GA10": 3400, "D3575GA10": 3000, "D3515GA": 7200, "D3510GA": 7100, "D3550AL10": 2500, "D3510AL": 5400};
+const materials = {"D3510S4": "5.210S422", "D3550GA10": "5.210GA20", "D3575GA10": "5.210GA20", "D3550AL10": "5.210AL40", "D3515GA": "5.210GA20", "D3510GA": "5.210GA20", "D3510AL": "5.210AL40"};
+// The current round's data, loaded from its version.
+let customerOrders = [];
+let openingRaw = {};
+let rawArrivals = [];
+const productFinancials = {
+  D3510S4: {cost:'2.0142', price:'10.35'},
+  D3550GA10: {cost:'0.6458', price:'3.89'},
+  D3575GA10: {cost:'0.6056', price:'3.89'},
+  D3550AL10: {cost:'1.14', price:'6.89'},
+  D3515GA: {cost:'0.5914', price:'3.64'},
+  D3510GA: {cost:'0.6017', price:'3.66'},
+};
+let openingFinished = {"D3510S4": 0, "D3550GA10": 0, "D3575GA10": 0, "D3550AL10": 0, "D3515GA": 0, "D3510GA": 0};
+const changeoverMinutes = {
+  D3510S4: {D3510S4:0, D3550GA10:140, D3575GA10:140, D3515GA:120, D3510GA:120, D3550AL10:140},
+  D3550GA10: {D3510S4:140, D3550GA10:0, D3575GA10:0, D3515GA:20, D3510GA:20, D3550AL10:120},
+  D3575GA10: {D3510S4:140, D3550GA10:0, D3575GA10:0, D3515GA:20, D3510GA:20, D3550AL10:120},
+  D3515GA: {D3510S4:120, D3550GA10:20, D3575GA10:20, D3515GA:0, D3510GA:0, D3550AL10:140},
+  D3510GA: {D3510S4:120, D3550GA10:20, D3575GA10:20, D3515GA:0, D3510GA:0, D3550AL10:140},
+  D3550AL10: {D3510S4:140, D3550GA10:120, D3575GA10:120, D3515GA:140, D3510GA:140, D3550AL10:0},
+};
+// Machines and maintenance. Every foot produced adds one foot to each machine's produced quantity since
+// its last preventive maintenance (PM). Deterioration level = produced since last PM ÷ PM threshold.
+// Listed from the lowest PM threshold up; that order breaks ties when two machines are equally worn.
+const machines = [
+  {name:'Roll-Former', threshold:434000, pmCost:96, repairCost:440},
+  {name:'Flying Saw', threshold:508000, pmCost:144, repairCost:507},
+  {name:'Uncoiler', threshold:553000, pmCost:85, repairCost:125},
+  // No repair records exist for the Pay-off Table; the Uncoiler's repair cost is used.
+  {name:'Pay-off Table', threshold:568000, pmCost:75, repairCost:125},
+];
+const machineByName = Object.fromEntries(machines.map(machine => [machine.name, machine]));
+const pmHours = 2;
+// Daily breakdown probability of each machine, by its own deterioration level after the day's PM (an experimental
+// design parameter, not measured data): no risk below 60%, then rising.
+const breakdownBands = [
+  {below:0.6, probability:0}, {below:0.7, probability:0.05}, {below:0.8, probability:0.10},
+  {below:0.9, probability:0.20}, {below:1, probability:0.35}, {below:Infinity, probability:0.50},
+];
+const breakdownProbability = level => breakdownBands.find(band => level < band.below).probability;
+// Machine settings of the current round: produced quantity since last PM at the start, and the pre-drawn numbers.
+let episodeMachineSettings = {openingProducedSincePm:{}, randomNumbers:[]};
+const machineLevel = (state, name) => state.machines[name] / machineByName[name].threshold;
+const levelFormat = new Intl.NumberFormat('en', {style:'percent', minimumFractionDigits:1, maximumFractionDigits:1});
+const hoursTolerance = 1e-9;
+const dateLabel = new Intl.DateTimeFormat('en', {weekday:'long', month:'long', day:'numeric', timeZone:'UTC'});
+const shortDate = new Intl.DateTimeFormat('en', {month:'short', day:'numeric', timeZone:'UTC'});
+
+// One demand-surge setting, played in all five rounds (within-setting iterative refinement). Every round starts on
+// Wednesday morning, when four new (rush) orders have just arrived, and runs through Friday. All orders are due this week.
+// The setting extends Version V1 of the earlier design with two more rush orders (CO144, CO148).
+// trapOrders: small orders whose changeover costs more than they earn (analysis label only, never shown).
+// decoyOrder: a small order that looks like a trap but can share the run of a larger order of the same material.
+// randomNumbers[day][machine]: pre-drawn numbers (Roll-Former, Flying Saw, Uncoiler, Pay-off Table), the same for every
+// participant and every round. A machine breaks down on a production day when its number is below its breakdown probability.
+// designId (A = order already open, R = rush order) is for analysis and is never shown to participants.
+// Best possible results (exact model with hindsight; see v6-parameters.html). Two benchmark plans, which differ here:
+// profit-driven (highest profitability: 6 of 8 on time) and completion rate-driven (highest completion rate, 7 of 8;
+// among plans with 7 on time, the most profitable). After each round the participant sees only the highest possible value
+// of each indicator, never the plans.
+const benchmarks = {
+  S1:{profitDriven:{onTime:6, profit:381297.70}, completionDriven:{onTime:7, profit:307461.90}}};
+const bestOnTime = version => benchmarks[version].completionDriven.onTime;
+const bestProfit = version => benchmarks[version].profitDriven.profit;
+const setting = {version:"S1", trapOrders:["CO142", "CO148"], decoyOrder:"CO144",
+   customerOrders:[
+    {"id": "CO141", "product": "D3510S4", "quantity": 19000, "arrival": "2022-07-13", "due": "2022-07-14", "designId": "A1"},
+    {"id": "CO142", "product": "D3550AL10", "quantity": 300, "arrival": "2022-07-13", "due": "2022-07-14", "designId": "A2"},
+    {"id": "CO143", "product": "D3550GA10", "quantity": 24000, "arrival": "2022-07-13", "due": "2022-07-14", "announced": true, "designId": "R1"},
+    {"id": "CO144", "product": "D3510S4", "quantity": 1000, "arrival": "2022-07-13", "due": "2022-07-14", "announced": true, "designId": "R4"},
+    {"id": "CO145", "product": "D3515GA", "quantity": 12000, "arrival": "2022-07-13", "due": "2022-07-15", "designId": "A3"},
+    {"id": "CO146", "product": "D3510GA", "quantity": 7000, "arrival": "2022-07-13", "due": "2022-07-15", "designId": "A4"},
+    {"id": "CO147", "product": "D3575GA10", "quantity": 24000, "arrival": "2022-07-13", "due": "2022-07-15", "announced": true, "designId": "R2"},
+    {"id": "CO148", "product": "D3550AL10", "quantity": 400, "arrival": "2022-07-13", "due": "2022-07-15", "announced": true, "designId": "R3"}],
+   openingFinished:{"D3510S4": 0, "D3550GA10": 0, "D3575GA10": 0, "D3550AL10": 0, "D3515GA": 500, "D3510GA": 0},
+   openingRaw:{"5.210S422": 20000, "5.210GA20": 63100, "5.210AL40": 24300},
+   rawArrivals:[{"date": "2022-07-14", "material": "5.210GA20", "quantityFt": 47000}],
+   openingProducedSincePm:{"Roll-Former": 321200, "Flying Saw": 228600, "Uncoiler": 83000, "Pay-off Table": 68200},
+   randomNumbers:[[0.52, 0.66, 0.71, 0.77], [0.15, 0.48, 0.64, 0.69], [0.15, 0.71, 0.83, 0.58]]};
+// Rounds: the same setting five times. From Round 2 on, each day starts with the participant's decisions for that day
+// in the previous round filled in (production plan, preventive maintenance, orders to prepare, maintenance during a
+// downtime); every one of them can be changed.
+const totalEpisodes = 5;
+let episodes = [];
+function buildRounds() {
+  episodes = Array.from({length:totalEpisodes}, (_, index) => ({number:index + 1, startDay:0, version:setting.version,
+    trapOrders:setting.trapOrders, decoyOrder:setting.decoyOrder, dates,
+    customerOrders:setting.customerOrders, openingRaw:setting.openingRaw, rawArrivals:setting.rawArrivals,
+    openingFinished:{...openingFinished, ...setting.openingFinished},
+    machineSettings:{openingProducedSincePm:setting.openingProducedSincePm, randomNumbers:setting.randomNumbers}}));
+}
+// The previous round's decisions, by day, used to fill in the plan (null in Round 1).
+let previousDecisions = null;
+let prefilledToday = null;
+function decisionsOf(entry) {
+  return entry ? entry.days.map(day => ({date:day.date,
+    production:(day.production ?? []).map(run => ({product:run.product, quantity:run.plannedFt})),
+    pm:[...(day.preventiveMaintenance ?? [])], downtimePm:[...(day.downtimeMaintenance ?? [])],
+    prepared:[...(day.preparedOrderIds ?? [])]})) : null;
+}
+const samePlan = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const machineTopics = ['machine-status', 'breakdown-probability', 'preventive-maintenance', 'breakdown-repair', 'machine-costs'];
+const topicLabels = {
+  'finished-goods-inventory':'Finished goods', 'raw-inventory':'Raw material', 'customer-orders':'Customer orders',
+  'changeover':'Changeover', 'production-rate':'Production rate', 'production-time':'Production time',
+  'unit-cost':'Prices and costs', 'market-price':'Prices and costs', 'product-financials':'Prices and costs',
+  'material-mapping':'Products and materials', 'order-stock':'Orders and stock', 'penalty':'Late penalty', 'profit-rule':'Scoring rules',
+  'timeliness-rule':'Scoring rules', 'results-rule':'Scoring rules', 'machine-status':'Machines',
+  'breakdown-probability':'Machines', 'preventive-maintenance':'Machines', 'breakdown-repair':'Machines', 'machine-costs':'Machines',
+};
+// Completed rounds, kept for the results history and the summary page.
+const episodeArchive = [];
+let currentVersion = '';
+let currentTrapOrders = [];
+function loadEpisode(index) {
+  const episode = episodes[index];
+  ({dates, customerOrders, openingRaw, rawArrivals} = episode);
+  openingFinished = episode.openingFinished;
+  episodeMachineSettings = episode.machineSettings;
+  episodeNumber = episode.number;
+  episodeStartDay = 0;
+  currentVersion = episode.version;
+  currentTrapOrders = episode.trapOrders;
+  previousDecisions = decisionsOf(episodeArchive.find(entry => entry.number === episodeNumber - 1));
+}
+let episodeStartDay = 0;
+
+function openingState() {
+  return {day:0, phase:'production', raw:{...openingRaw}, finished:{...openingFinished}, preparedOrders:{}, productionHistory:[],
+    machines:{...episodeMachineSettings.openingProducedSincePm}, downDays:[], scriptedBreakdownDone:false, announcedBreakdown:null};
+}
+
+function timeProductionPlan(plan) {
+  let previousProduct;
+  return plan.map(({product, quantity}) => {
+    if (!Object.hasOwn(rates, product) || !Number.isSafeInteger(quantity) || quantity <= 0) return null;
+    const from = previousProduct;
+    previousProduct = product;
+    const minutes = !from || from === product ? 0 : changeoverMinutes[from]?.[product];
+    return {from, productionHours: quantity / rates[product], changeoverMinutes: minutes};
+  });
+}
+
+function executeProductionDay(state, plan, pmMachines = []) {
+  if (state.day >= dates.length || state.phase !== 'production') return {errors:['Production is closed for the current day.']};
+  // A day when the line is down after a breakdown: no production and no preventive maintenance.
+  if (state.downDays.includes(state.day)) {
+    if (plan.length || pmMachines.length) return {errors:['The line is down today. No production or preventive maintenance can be scheduled.']};
+    return {state:{...state, phase:'preparation', productionHistory:[...state.productionHistory, {
+      date:dates[state.day], lineDown:true, hours:0, productionHours:0, changeoverMinutes:0, production:[], plannedFt:0, producedFt:0,
+      preventiveMaintenance:[], maintenanceHours:0, pmCost:0, risk:null,
+      breakdown:state.announcedBreakdown?.date === dates[state.day] ? state.announcedBreakdown : null,
+      machinesBefore:{...state.machines}, machinesAfter:{...state.machines}, rawAfter:{...state.raw}, finishedAfter:{...state.finished},
+    }]}};
+  }
+  const errors = [];
+  const demand = new Map();
+  let productionHours = 0;
+  let setupMinutes = 0;
+  const timings = timeProductionPlan(plan);
+  for (const [index, {product, quantity}] of plan.entries()) {
+    const timing = timings[index];
+    if (!timing) {
+      errors.push('Row ' + (index + 1) + ': select a product and enter a positive whole number of feet.');
+      continue;
+    }
+    productionHours += timing.productionHours;
+    if (timing.changeoverMinutes === undefined) {
+      errors.push('Changeover time is unavailable for ' + timing.from + ' → ' + product + '.');
+    } else {
+      setupMinutes += timing.changeoverMinutes;
+    }
+    const material = materials[product];
+    demand.set(material, (demand.get(material) ?? 0) + quantity);
+    if (!Object.hasOwn(state.finished, product)) {
+      errors.push('Opening finished-goods inventory is not confirmed for ' + product + '.');
+    }
+  }
+  if (pmMachines.some(name => !Object.hasOwn(machineByName, name))) {
+    errors.push('Preventive maintenance: select a machine in each maintenance row.');
+  } else if (new Set(pmMachines).size !== pmMachines.length) {
+    errors.push('Preventive maintenance: each machine can be scheduled only once per day.');
+  }
+  // Several machines can be maintained at the same time: maintenance takes 2 h however many machines are chosen.
+  const maintenanceHours = pmMachines.length ? pmHours : 0;
+  const hours = productionHours + setupMinutes / 60 + maintenanceHours;
+  if (hours > dailyHours + hoursTolerance) {
+    errors.push('This plan exceeds today’s available production time by ' + format.format(hours - dailyHours) + ' h, including ' +
+      format.format(setupMinutes) + ' min of changeover' + (maintenanceHours ? ' and ' + maintenanceHours + ' h of preventive maintenance' : '') + '.');
+  }
+  for (const [material, required] of demand) {
+    if (!Object.hasOwn(state.raw, material)) {
+      errors.push('Available raw material is not confirmed for ' + material + '.');
+    } else if (required > state.raw[material]) {
+      // The amount on hand is not revealed: raw material inventory is dynamic information, available through Information Request.
+      errors.push('Not enough ' + material + ' raw material for this plan (' + format.format(required) + ' ft required).');
+    }
+  }
+  if (errors.length) return {errors};
+
+  // Preventive maintenance is done before production starts and resets each maintained machine.
+  const machineState = {...state.machines};
+  for (const name of pmMachines) machineState[name] = 0;
+  const pmCost = pmMachines.reduce((total, name) => total + machineByName[name].pmCost, 0);
+  const plannedFt = plan.reduce((total, entry) => total + entry.quantity, 0);
+  // On a production day, each machine is checked separately: it breaks down when its pre-drawn number for the day is
+  // below the breakdown probability for its deterioration level (after any PM that day). If any machine breaks down,
+  // the line stops for the whole day and none of the day's production is completed.
+  const risks = [];
+  const breakdowns = [];
+  const downDays = state.downDays;
+  const scriptedBreakdownDone = state.scriptedBreakdownDone;
+  if (plannedFt > 0) {
+    for (const [index, machine] of machines.entries()) {
+      const level = machineState[machine.name] / machine.threshold;
+      const entry = {machine:machine.name, level, probability:breakdownProbability(level),
+        randomNumber:episodeMachineSettings.randomNumbers[state.day][index]};
+      risks.push(entry);
+      if (entry.randomNumber < entry.probability) breakdowns.push({...entry, repairCost:machine.repairCost});
+    }
+  }
+  const breakdown = breakdowns.length ? {machine:breakdowns.map(entry => entry.machine).join(' and '), machines:breakdowns.map(entry => entry.machine),
+    repairCost:breakdowns.reduce((total, entry) => total + entry.repairCost, 0)} : null;
+  // The highest-risk machine, kept for the data record.
+  const risk = risks.length ? risks.reduce((most, entry) => entry.probability > most.probability || (entry.probability === most.probability && entry.level > most.level) ? entry : most) : null;
+  const raw = {...state.raw};
+  const finished = {...state.finished};
+  const production = plan.map(({product, quantity}, index) => {
+    const material = materials[product];
+    const actualFt = breakdown ? 0 : quantity;
+    raw[material] -= actualFt;
+    finished[product] += actualFt;
+    return {product, material, plannedFt:quantity, actualFt, materialUsedFt:actualFt, hours:timings[index].productionHours, changeoverMinutes:timings[index].changeoverMinutes};
+  });
+  const producedFt = breakdown ? 0 : plannedFt;
+  if (breakdown) {
+    // Each machine that broke down is repaired during the day and reset.
+    for (const entry of breakdowns) machineState[entry.machine] = 0;
+  } else {
+    for (const machine of machines) machineState[machine.name] += producedFt;
+  }
+  return {state:{...state, phase:'preparation', raw, finished, machines:machineState, downDays, scriptedBreakdownDone, productionHistory:[...state.productionHistory, {
+    date:dates[state.day], hours, productionHours, changeoverMinutes:setupMinutes, production, plannedFt, producedFt,
+    preventiveMaintenance:[...pmMachines], maintenanceHours, pmCost, risk, risks, breakdown, breakdowns, downtimeMaintenance:[], downtimePmCost:0,
+    machinesBefore:{...state.machines}, machinesAfter:{...machineState},
+    rawAfter:{...raw}, finishedAfter:{...finished},
+  }]}};
+}
+
+// Orders are listed by manufacturing due date (earliest first), then by order number.
+const byDueDate = (a, b) => a.due.localeCompare(b.due) || a.id.localeCompare(b.id);
+function eligibleOrders(state) {
+  return [...customerOrders].sort(byDueDate).filter(order => order.arrival <= dates[state.day] &&
+    !Object.hasOwn(state.preparedOrders, order.id) &&
+    state.finished[order.product] >= order.quantity);
+}
+
+function prepareOrders(state, orderIds) {
+  if (state.phase !== 'preparation' || state.day >= dates.length) {
+    return {error:'Submit today’s production schedule before preparing orders.'};
+  }
+  const available = new Map(eligibleOrders(state).map(order => [order.id, order]));
+  const finished = {...state.finished};
+  const preparedOrders = {...state.preparedOrders};
+  const selections = [];
+  for (const id of orderIds) {
+    if (!available.has(id) || Object.hasOwn(preparedOrders, id)) {
+      return {error:'Order ' + id + ' is unavailable for preparation.'};
+    }
+    const order = available.get(id);
+    if (finished[order.product] < order.quantity) {
+      return {error:'The selected orders exceed finished goods inventory for ' + order.product + '.'};
+    }
+    finished[order.product] -= order.quantity;
+    preparedOrders[id] = dates[state.day];
+    selections.push(id);
+  }
+  return {finished, preparedOrders, selections};
+}
+
+// Prepared order profitability = revenue − cost − penalty, for orders that have been prepared.
+// Revenue = market price × quantity. Cost = unit cost × quantity.
+// Penalty = revenue × 1% × days late, where days late counts calendar days from the production
+// due date to the preparation date (0 when prepared on or before the due date).
+// Orders not prepared by the end of the episode earn no revenue and carry no penalty.
+const latePenaltyRate = 0.01;
+const toCents = amount => Math.round(amount * 100) / 100;
+function daysBetween(from, to) {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
+}
+function orderProfitability(order, preparedDate) {
+  const {price, cost} = productFinancials[order.product];
+  const revenue = toCents(Number(price) * order.quantity);
+  const orderCost = toCents(Number(cost) * order.quantity);
+  const daysLate = Math.max(0, daysBetween(order.due, preparedDate));
+  const penalty = toCents(revenue * latePenaltyRate * daysLate);
+  return {id:order.id, product:order.product, quantity:order.quantity, due:order.due, preparedDate,
+    revenue, cost:orderCost, daysLate, penalty, profit:toCents(revenue - orderCost - penalty)};
+}
+function episodeResults(state) {
+  const orders = customerOrders.filter(order => Object.hasOwn(state.preparedOrders, order.id))
+    .map(order => orderProfitability(order, state.preparedOrders[order.id]));
+  const sum = key => toCents(orders.reduce((total, order) => total + order[key], 0));
+  // On-time preparation rate = orders prepared on or before their manufacturing due date ÷ orders due by the
+  // end of the episode (prepared or not). Only orders due by the end of the episode count in either number,
+  // so an order due after the episode that is prepared early does not raise the rate.
+  const episodeEnd = dates.at(-1);
+  const dueOrders = customerOrders.filter(order => order.due <= episodeEnd);
+  const onTimeDueCount = orders.filter(order => order.due <= episodeEnd && order.daysLate === 0).length;
+  // Episode profit = prepared order profitability − preventive maintenance costs − repair costs.
+  const pmCost = toCents(state.productionHistory.reduce((total, day) => total + (day.pmCost ?? 0) + (day.downtimePmCost ?? 0), 0));
+  const repairCost = toCents(state.productionHistory.reduce((total, day) => total + (day.breakdown?.repairCost ?? 0), 0));
+  const orderProfit = sum('profit');
+  return {orders, revenue:sum('revenue'), cost:sum('cost'), penalty:sum('penalty'), orderProfit, pmCost, repairCost,
+    profit:toCents(orderProfit - pmCost - repairCost),
+    pmCount:state.productionHistory.reduce((total, day) => total + (day.preventiveMaintenance?.length ?? 0) + (day.downtimeMaintenance?.length ?? 0), 0),
+    breakdownCount:state.productionHistory.reduce((total, day) => total + (day.breakdowns?.length ?? (day.breakdown ? 1 : 0)), 0),
+    preparedCount:orders.length, onTimeCount:onTimeDueCount, dueInEpisodeCount:dueOrders.length,
+    onTimePreparationRate:dueOrders.length ? onTimeDueCount / dueOrders.length : null,
+    // Analysis-only measures (not shown to participants).
+    onTimeFt:orders.filter(order => order.due <= episodeEnd && order.daysLate === 0).reduce((total, order) => total + order.quantity, 0),
+    dueFt:dueOrders.reduce((total, order) => total + order.quantity, 0),
+    totalDaysLate:orders.reduce((total, order) => total + order.daysLate, 0),
+    endMachines:{...state.machines}, endFinished:{...state.finished}, endRaw:{...state.raw}};
+}
+
+let simulation = openingState();
+let informationRequests = [];
+
+// Data recording: every decision and action is logged with a timestamp, and the episode is exported as
+// CSV (one row per event) and JSON (all records) when it ends.
+let episodeNumber = 1;
+let participantId = '';
+let episodeStartedAt = null;
+let episodeCompletedAt = null;
+let eventLog = [];
+function logEvent(type, detail = {}) {
+  const now = new Date();
+  const complete = simulation.day >= dates.length;
+  eventLog.push({sequence:eventLog.length + 1, timestamp:now.toISOString(),
+    elapsedSeconds:episodeStartedAt ? Math.round((now - episodeStartedAt) / 100) / 10 : 0,
+    episode:episodeNumber, version:currentVersion, date:dates[Math.min(simulation.day, dates.length - 1)],
+    phase:complete ? 'complete' : simulation.phase, type, ...detail});
+}
+// Announced orders that arrive on the current day.
+const newOrdersToday = () => customerOrders.filter(order => order.announced && order.arrival === dates[simulation.day]);
+// Events that happen at the start of a day. The scheduled breakdown is announced before any planning:
+// the machine is repaired (reset, repair cost charged) and the line is down for the set number of days.
+function startDayEvents() {
+  const scripted = episodeMachineSettings.scriptedBreakdown;
+  if (!scripted || simulation.scriptedBreakdownDone || simulation.day !== scripted.day || simulation.day >= dates.length) return;
+  const machine = machineByName[scripted.machine];
+  const announcedBreakdown = {machine:machine.name, scripted:true, cause:scripted.cause, downDays:scripted.downDays,
+    date:dates[simulation.day], level:simulation.machines[machine.name] / machine.threshold, probability:null, randomNumber:null,
+    repairCost:machine.repairCost};
+  simulation = {...simulation, scriptedBreakdownDone:true, announcedBreakdown,
+    downDays:[...simulation.downDays, ...Array.from({length:scripted.downDays}, (_, offset) => simulation.day + offset)],
+    machines:{...simulation.machines, [machine.name]:0}};
+  logEvent('breakdown_announced', {breakdownMachine:machine.name, repairCost:machine.repairCost,
+    detail:'Scheduled breakdown at the start of the day: ' + scripted.cause + ' Line down for ' + scripted.downDays + ' days.'});
+}
+// When production resumes after the current or most recent downtime.
+function resumeText(state) {
+  if (!state.downDays.length) return '';
+  const lastDown = Math.max(...state.downDays);
+  return lastDown + 1 < dates.length ? 'Production resumes on ' + dateLabel.format(new Date(dates[lastDown + 1])) + '.' :
+    'Production does not resume before the end of this round.';
+}
+const describeMachines = state => machines.map(machine => machine.name + ' ' + levelFormat.format(state[machine.name] / machine.threshold)).join('; ');
+const describePlan = plan => plan.length ? plan.map(({product, quantity}) => product + ':' + quantity).join('; ') : 'none';
+// The plan as it stands on screen, including unfinished rows, for the edit and blocked-submission logs.
+let lastPlannedHours = null;
+function planSnapshot() {
+  const pm = pmRows().map(row => 'PM ' + (row.querySelector('select').value || '?'));
+  const production = productRows().map(row => (row.querySelector('select').value || '?') + ':' +
+    (row.querySelector('input').value === '' ? '?' : row.querySelector('input').value));
+  const parts = [...pm, ...production].filter(part => part !== '?:?');
+  return parts.length ? parts.join('; ') : 'empty';
+}
+function planSnapshotFields() {
+  return {plan:planSnapshot(), totalHours:lastPlannedHours ?? ''};
+}
+const rows = byId('plan-rows');
+const format = new Intl.NumberFormat('en', {maximumFractionDigits:2});
+function formatDuration(minutes) {
+  if (minutes > 0 && minutes < 1 - hoursTolerance * 60) return '<1 min';
+  const rounded = Math.round(minutes);
+  const hours = Math.floor(rounded / 60);
+  const rest = rounded % 60;
+  return [hours ? hours + ' h' : '', rest ? rest + ' min' : ''].filter(Boolean).join(' ') || '0 h';
+}
+const productRows = () => Array.from(rows.rows).filter(row => !row.classList.contains('pm-row'));
+const pmRows = () => Array.from(rows.rows).filter(row => row.classList.contains('pm-row'));
+function renderPlannedTime() {
+  const planRows = productRows();
+  const timings = timeProductionPlan(planRows.map(row => ({
+    product: row.querySelector('select').value,
+    quantity: row.querySelector('input').valueAsNumber,
+  })));
+  let productionMinutes = 0;
+  let setupMinutes = 0;
+  let unknownChangeover = false;
+  for (const [index, row] of planRows.entries()) {
+    const timing = timings[index];
+    const cell = row.querySelector('.planned-time');
+    if (!timing) {
+      cell.textContent = '—';
+      continue;
+    }
+    productionMinutes += timing.productionHours * 60;
+    const minutes = timing.changeoverMinutes;
+    if (minutes === undefined) {
+      cell.textContent = 'Changeover time unavailable';
+      unknownChangeover = true;
+      continue;
+    }
+    const duration = timing.productionHours + minutes / 60;
+    setupMinutes += minutes;
+    cell.textContent = format.format(duration) + ' h' + (minutes ? ' (incl. ' + minutes + ' min changeover)' : '');
+  }
+  // Maintenance of several machines is done at the same time: 2 h in total.
+  let maintenanceMinutes = 0;
+  for (const row of pmRows()) {
+    const selected = row.querySelector('select').value;
+    row.querySelector('.planned-time').textContent = !selected ? '—' : maintenanceMinutes ? 'Same ' + pmHours + ' h (done together)' : pmHours + ' h';
+    if (selected) maintenanceMinutes = pmHours * 60;
+  }
+  const maintenance = byId('planned-pm');
+  maintenance.hidden = !maintenanceMinutes;
+  maintenance.textContent = 'Preventive maintenance · ' + formatDuration(maintenanceMinutes);
+  const totalMinutes = productionMinutes + setupMinutes + maintenanceMinutes;
+  lastPlannedHours = unknownChangeover ? null : Math.round(totalMinutes / 60 * 1000) / 1000;
+  const excessMinutes = totalMinutes - dailyHours * 60;
+  byId('planned-total').textContent = 'Total planned time · ' +
+    (unknownChangeover ? 'Unavailable' : formatDuration(totalMinutes));
+  byId('planned-production').textContent = 'Production · ' + formatDuration(productionMinutes);
+  const changeover = byId('planned-changeover');
+  changeover.hidden = !setupMinutes && !unknownChangeover;
+  changeover.textContent = 'Changeover · ' +
+    (unknownChangeover ? 'Unavailable' : formatDuration(setupMinutes));
+  const warning = byId('time-warning');
+  warning.hidden = excessMinutes <= hoursTolerance * 60;
+  warning.textContent = warning.hidden ? '' : 'Over daily limit by ' + formatDuration(excessMinutes);
+}
+function numberRows() {
+  for (const [index, row] of productRows().entries()) {
+    const sequence = index + 1;
+    row.querySelector('.sequence').textContent = sequence;
+    row.querySelector('select').setAttribute('aria-label', 'Product for row ' + sequence);
+    row.querySelector('input').setAttribute('aria-label', 'Quantity in feet for row ' + sequence);
+    row.querySelector('.remove-row').setAttribute('aria-label', 'Remove row ' + sequence);
+  }
+  for (const [index, row] of pmRows().entries()) {
+    row.querySelector('select').setAttribute('aria-label', 'Machine for preventive maintenance ' + (index + 1));
+    row.querySelector('.remove-row').setAttribute('aria-label', 'Remove preventive maintenance ' + (index + 1));
+  }
+}
+// Every committed change to a row (a product or machine chosen, a quantity entered or changed) is logged with
+// the old and new value and the whole plan as it then stands. A change event fires when a choice is made or
+// when a typed quantity is committed (leaving the field or pressing Enter), so each keystroke is not logged.
+function trackRowEdits(row, kind) {
+  const select = row.querySelector('select');
+  const input = row.querySelector('input');
+  let lastProduct = select.value;
+  let lastQuantity = input ? input.value : '';
+  const rowLabel = () => kind === 'pm' ? 'Maintenance row ' + (pmRows().indexOf(row) + 1)
+    : 'Row ' + (productRows().indexOf(row) + 1);
+  const shown = value => value === '' ? 'none' : value;
+  select.addEventListener('change', () => {
+    if (select.value === lastProduct) return;
+    renderPlannedTime();
+    logEvent(kind === 'pm' ? 'pm_row_edited' : 'plan_row_edited', {
+      detail:rowLabel() + ': ' + (kind === 'pm' ? 'machine ' : 'product ') + shown(lastProduct) + ' → ' + shown(select.value),
+      ...planSnapshotFields()});
+    lastProduct = select.value;
+  });
+  if (!input) return;
+  input.addEventListener('change', () => {
+    if (input.value === lastQuantity) return;
+    renderPlannedTime();
+    logEvent('plan_row_edited', {
+      detail:rowLabel() + ' (' + (select.value || 'no product') + '): quantity ' + shown(lastQuantity) + ' → ' + shown(input.value) + ' ft',
+      ...planSnapshotFields()});
+    lastQuantity = input.value;
+  });
+}
+// Preventive maintenance rows sit at the top of the plan: maintenance is done before production starts.
+function addPmRow() {
+  const row = byId('pm-row').content.firstElementChild.cloneNode(true);
+  rows.insertBefore(row, productRows()[0] ?? null);
+  trackRowEdits(row, 'pm');
+  row.querySelector('.remove-row').addEventListener('click', () => {
+    logEvent('pm_row_removed', {detail:row.querySelector('select').value || 'no machine'});
+    row.remove();
+    numberRows();
+    renderPlannedTime();
+    byId('plan-status').textContent = '';
+    byId('add-pm').focus();
+  });
+  numberRows();
+  return row;
+}
+
+function addRow() {
+  const row = byId('plan-row').content.firstElementChild.cloneNode(true);
+  rows.append(row);
+  trackRowEdits(row, 'product');
+  row.querySelector('.remove-row').addEventListener('click', () => {
+    logEvent('plan_row_removed', {detail:'Row ' + (productRows().indexOf(row) + 1) + ': ' +
+      (row.querySelector('select').value || 'no product') + ', ' +
+      (row.querySelector('input').value ? row.querySelector('input').value + ' ft' : 'no quantity')});
+    row.remove();
+    if (!productRows().length) addRow();
+    numberRows();
+    renderPlannedTime();
+    byId('plan-status').textContent = '';
+    byId('add').focus();
+  });
+  numberRows();
+  return row;
+}
+
+// Today's steps, shown above the workspace. The same guidance for every participant, every day.
+const taskSteps = {
+  plan:'<strong>Step 1 of 2:</strong> Plan today’s production. Use Information Request if you need information, then select <strong>Submit production schedule</strong>. Questions about the task? Select <strong>Instructions</strong> at the top right.',
+  down:'<strong>Step 1 of 2:</strong> The line is down today. Select <strong>Confirm no production today</strong>. Questions about the task? Select <strong>Instructions</strong> at the top right.',
+  prepare:'<strong>Step 2 of 2:</strong> Select <strong>Prepare customer orders</strong> to choose which orders to prepare today.',
+};
+function setTaskStep(step) {
+  byId('task-banner').innerHTML = step ? taskSteps[step] : '';
+}
+function renderProductionDay() {
+  const complete = simulation.day === dates.length;
+  const date = dates[Math.min(simulation.day, dates.length - 1)];
+  byId('plan-date').dateTime = date;
+  byId('plan-date').textContent = dateLabel.format(new Date(date));
+  document.querySelectorAll('.week-progress li').forEach((step, index) => {
+    step.toggleAttribute('data-completed', index < simulation.day);
+    if (index === simulation.day) step.setAttribute('aria-current', 'step');
+    else step.removeAttribute('aria-current');
+  });
+  const orderRows = byId('customer-order-rows');
+  orderRows.replaceChildren();
+  for (const order of customerOrders.filter(entry => entry.arrival <= date).sort(byDueDate)) {
+    const row = orderRows.insertRow();
+    for (const value of [order.id, order.product, materials[order.product],
+      format.format(order.quantity), shortDate.format(new Date(order.due))]) row.insertCell().textContent = value;
+    row.cells[3].className = 'numeric';
+    const prepared = Object.hasOwn(simulation.preparedOrders, order.id);
+    // An announced order is marked New on the day it arrives.
+    const isNew = Boolean(!prepared && order.announced && order.arrival === date && !complete);
+    row.toggleAttribute('data-prepared', prepared);
+    row.toggleAttribute('data-new', isNew);
+    const status = row.insertCell();
+    status.className = 'order-status';
+    status.textContent = prepared ? 'Prepared' : isNew ? 'New' : 'Open';
+  }
+  closeOpenAnswer('day ended');
+  requestHistory.replaceChildren();
+  byId('answer-hint').hidden = true;
+  questionInput.value = '';
+  questionInput.disabled = complete;
+  stopVoiceInput();
+  voiceButton.disabled = complete;
+  requestButton.disabled = true;
+  rows.replaceChildren();
+  const lineDown = !complete && simulation.downDays.includes(simulation.day);
+  for (const id of ['add', 'add-pm', 'submit-production']) byId(id).disabled = complete;
+  byId('assign-inventory').disabled = true;
+  prefilledToday = null;
+  const previous = !complete && previousDecisions ? previousDecisions[simulation.day] : null;
+  if (previous && !lineDown) {
+    // The previous round's decisions for this day, filled in for the participant to keep or change.
+    for (const name of previous.pm) addPmRow().querySelector('select').value = name;
+    for (const run of previous.production) {
+      const row = addRow();
+      row.querySelector('select').value = run.product;
+      row.querySelector('input').value = run.quantity;
+    }
+    if (!previous.production.length) addRow();
+    prefilledToday = {production:previous.production, pm:previous.pm};
+    renderPlannedTime();
+    logEvent('plan_prefilled', {plan:describePlan(previous.production) || 'no production', pmMachines:previous.pm.join('; '), detail:'From Round ' + (episodeNumber - 1)});
+  } else if (!complete) addRow();
+  const note = byId('prefill-note');
+  note.hidden = !prefilledToday;
+  note.textContent = prefilledToday ? 'Your Round ' + (episodeNumber - 1) + ' plan for ' + weekdayName(date) + ' is filled in' +
+    (prefilledToday.production.length || prefilledToday.pm.length ? '' : ' (you planned no production that day)') + '. Keep it or change it.' : '';
+  byId('submit-production').textContent = lineDown ? 'Confirm no production today' : 'Submit production schedule';
+  const arrivedToday = complete ? [] : newOrdersToday();
+  if (arrivedToday.length) {
+    const status = byId('execution-status');
+    status.classList.remove('breakdown');
+    status.classList.add('notice');
+    status.textContent = dateLabel.format(new Date(date)) + ': ' + arrivedToday.length + ' new customer ' + (arrivedToday.length === 1 ? 'order' : 'orders') + ' arrived today: ' +
+      arrivedToday.map(order => order.id + ' (' + format.format(order.quantity) + ' ft of ' + order.product + ', due ' + dateLabel.format(new Date(order.due)) + ')').join('; ') + '.';
+  }
+  byId('daily-production-time').textContent = lineDown ? '0 h (the line is down for repairs)' : dailyHours + ' h';
+  if (lineDown) {
+    // The line is down: the plan is locked and the participant confirms a day without production.
+    for (const control of rows.querySelectorAll('select, input, button')) control.disabled = true;
+    byId('add').disabled = true;
+    byId('add-pm').disabled = true;
+    const event = simulation.announcedBreakdown;
+    const status = byId('execution-status');
+    status.classList.remove('notice');
+    status.classList.add('breakdown');
+    const lastDown = dates[Math.max(...simulation.downDays)];
+    status.textContent = event?.date === date
+      ? dateLabel.format(new Date(date)) + ': the ' + event.machine + ' broke down at the start of the day. Cause: ' + event.cause +
+        ' The line is down today' + (lastDown && lastDown !== date ? ' and through ' + dateLabel.format(new Date(lastDown)) : '') + '. ' + resumeText(simulation) +
+        ' Repair cost: $' + event.repairCost + '. No production or preventive maintenance can be scheduled while the line is down. You can still use Information Request and prepare customer orders from current stock.'
+      : dateLabel.format(new Date(date)) + ': the line is down. The ' + (event?.machine ?? 'machine') +
+        ' is still being repaired, so no production or preventive maintenance can be scheduled today. ' + resumeText(simulation) +
+        ' You can still use Information Request and prepare customer orders from current stock.';
+  }
+  byId('schedule-title').textContent = complete ? 'Round ' + episodeNumber + ' complete' : lineDown ? 'The line is down today' : 'Plan today’s production';
+  byId('schedule-description').hidden = complete;
+  setTaskStep(complete ? null : lineDown ? 'down' : 'plan');
+  byId('schedule-description').textContent = lineDown ? 'Confirm today without production, then choose which orders to prepare.' :
+    'Choose the products, quantities, and production sequence for today.';
+  byId('time-breakdown').hidden = complete;
+  if (complete) {
+    byId('planned-total').textContent = 'All three production days recorded.';
+    byId('time-warning').hidden = true;
+  } else {
+    renderPlannedTime();
+  }
+}
+
+function submitProduction(plan, pmMachines = []) {
+  const result = executeProductionDay(simulation, plan, pmMachines);
+  if (result.errors) {
+    logEvent('submit_blocked', {detail:result.errors.join(' '), ...planSnapshotFields(),
+      pmMachines:pmMachines.join('; ')});
+    byId('plan-status').textContent = result.errors.join(' ') +
+      ' Use Information Request if you need more information to revise your plan.';
+    return;
+  }
+  simulation = result.state;
+  const day = simulation.productionHistory.at(-1);
+  day.informationRequests = informationRequests;
+  // Round 2 on: was the plan filled in from the previous round changed before it was submitted?
+  if (prefilledToday) {
+    const runs = list => list.filter(entry => entry.product).map(entry => ({product:entry.product, quantity:entry.quantity}));
+    day.prefilledPlan = {production:prefilledToday.production, pm:prefilledToday.pm};
+    day.planChanged = !samePlan(runs(plan), runs(prefilledToday.production)) || !samePlan([...pmMachines].sort(), [...prefilledToday.pm].sort());
+  }
+  day.productionSubmittedAt = new Date().toISOString();
+  logEvent('production_submitted', {changedFromPrevious:day.planChanged === undefined ? '' : day.planChanged ? 'yes' : 'no', plan:describePlan(plan), productionHours:Math.round(day.productionHours * 1000) / 1000,
+    changeoverMinutes:day.changeoverMinutes, totalHours:Math.round(day.hours * 1000) / 1000,
+    pmMachines:day.preventiveMaintenance.join('; '), pmCost:day.pmCost,
+    breakdownMachine:day.breakdown?.machine ?? '', breakdownProbability:day.risk?.probability ?? '',
+    randomNumber:day.risk?.randomNumber ?? '', repairCost:day.breakdown?.repairCost ?? '',
+    producedFt:day.producedFt, machineStatus:describeMachines(day.machinesAfter),
+    detail:day.lineDown ? 'Line down (repair in progress)' : day.breakdown?.scripted ? 'Scheduled breakdown: ' + day.breakdown.cause + ' Line down for ' + day.breakdown.downDays + ' days.' : undefined});
+  const output = day.production.reduce((total, entry) => total + entry.actualFt, 0);
+  for (const control of rows.querySelectorAll('select, input, button')) control.disabled = true;
+  byId('add').disabled = true;
+  byId('add-pm').disabled = true;
+  byId('submit-production').disabled = true;
+  byId('assign-inventory').disabled = false;
+  byId('schedule-title').textContent = 'Prepare today’s customer orders';
+  byId('schedule-description').textContent = 'Choose which orders to prepare with the finished goods available.';
+  const eligibleCount = eligibleOrders(simulation).length;
+  byId('plan-status').textContent = eligibleCount
+    ? eligibleCount + (eligibleCount === 1 ? ' order has' : ' orders have') + ' enough stock to be prepared individually. Open Prepare customer orders to make your decision.'
+    : 'No orders have enough finished goods to be prepared. Open Prepare customer orders to confirm today’s decision.';
+  setTaskStep('prepare');
+  byId('assign-inventory').focus();
+  if (day.breakdown) openDowntimeMaintenance(day);
+  const maintenanceText = day.preventiveMaintenance.length ? ' Preventive maintenance completed: ' +
+    day.preventiveMaintenance.map(name => name + ' ($' + machineByName[name].pmCost + ')').join(', ') + '.' : '';
+  const status = byId('execution-status');
+  status.classList.remove('notice');
+  status.classList.toggle('breakdown', Boolean(day.breakdown || day.lineDown));
+  status.textContent = day.lineDown
+    ? dateLabel.format(new Date(day.date)) + ': the line was down for repairs. No production today. ' + resumeText(simulation)
+    : day.breakdown?.scripted
+    ? dateLabel.format(new Date(day.date)) + ': the ' + day.breakdown.machine + ' broke down. Cause: ' + day.breakdown.cause +
+      ' The line was stopped and no production was completed today. The line will remain down ' +
+      (day.breakdown.downDays > 1 ? 'through ' + (dates[simulation.day + day.breakdown.downDays - 1] ? dateLabel.format(new Date(dates[simulation.day + day.breakdown.downDays - 1])) : 'the end of this round') + '. ' : 'for the rest of today. ') +
+      resumeText(simulation) + ' Repair cost: $' + day.breakdown.repairCost + '.' + maintenanceText
+    : day.breakdown
+    ? dateLabel.format(new Date(day.date)) + ': the ' + day.breakdown.machine + ' broke down. The line was stopped for the day and no production was completed; no raw material was used. Repair cost: $' +
+      day.breakdown.repairCost + '.' + maintenanceText
+    : dateLabel.format(new Date(day.date)) + ': ' + (output ? format.format(output) + ' ft produced in ' + format.format(day.productionHours) + ' h' +
+      (day.changeoverMinutes ? ', plus ' + format.format(day.changeoverMinutes) + ' min of changeover.' : '.') : 'no production today.') + maintenanceText;
+}
+
+// After a breakdown: the participant may maintain other machines during the downtime (no production time used).
+// Machines that broke down are repaired (and reset) anyway; machines already maintained that morning are not offered.
+function openDowntimeMaintenance(day) {
+  const options = byId('downtime-options');
+  options.replaceChildren();
+  const offered = machines.filter(machine => !day.breakdowns.some(entry => entry.machine === machine.name) && !day.preventiveMaintenance.includes(machine.name));
+  for (const machine of offered) {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = machine.name;
+    box.checked = Boolean(previousDecisions?.[simulation.day]?.downtimePm.includes(machine.name));
+    label.append(box, machine.name + ' (maintenance cost $' + machine.pmCost + ')');
+    options.append(label);
+  }
+  byId('downtime-message').textContent = 'Today the ' + day.breakdown.machine + ' broke down, so none of today’s production was completed. Repair cost: $' + day.breakdown.repairCost + '.';
+  byId('downtime-status').textContent = offered.length ? '' : 'No other machines can be maintained today.';
+  byId('downtime-confirm').disabled = !offered.length;
+  byId('assign-inventory').disabled = true;
+  logEvent('downtime_pm_offered', {breakdownMachine:day.breakdown.machine, detail:'Offered: ' + (offered.map(machine => machine.name).join('; ') || 'none')});
+  byId('downtime-pm').showModal();
+}
+function finishDowntimeMaintenance(names) {
+  const day = simulation.productionHistory.at(-1);
+  const machineState = {...simulation.machines};
+  for (const name of names) machineState[name] = 0;
+  day.downtimeMaintenance = [...names];
+  day.downtimePmCost = names.reduce((total, name) => total + machineByName[name].pmCost, 0);
+  day.machinesAfter = {...machineState};
+  simulation = {...simulation, machines:machineState};
+  logEvent(names.length ? 'downtime_pm' : 'downtime_pm_declined', {pmMachines:names.join('; '), pmCost:day.downtimePmCost,
+    machineStatus:describeMachines(machineState)});
+  byId('downtime-pm').close();
+  byId('assign-inventory').disabled = false;
+  if (names.length) byId('execution-status').textContent += ' Preventive maintenance during the downtime: ' +
+    names.map(name => name + ' ($' + machineByName[name].pmCost + ')').join(', ') + '.';
+  byId('assign-inventory').focus();
+}
+byId('downtime-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const names = Array.from(byId('downtime-options').querySelectorAll('input:checked'), box => box.value);
+  if (!names.length) {
+    byId('downtime-status').textContent = 'Select at least one machine, or choose No maintenance.';
+    return;
+  }
+  finishDowntimeMaintenance(names);
+});
+byId('downtime-skip').addEventListener('click', () => finishDowntimeMaintenance([]));
+// A decision is required: Escape does not close the dialog.
+byId('downtime-pm').addEventListener('cancel', event => event.preventDefault());
+byId('add').addEventListener('click', () => {
+  addRow().querySelector('select').focus();
+  logEvent('plan_row_added', {detail:'Row ' + productRows().length});
+});
+byId('add-pm').addEventListener('click', () => {
+  addPmRow().querySelector('select').focus();
+  logEvent('pm_row_added');
+});
+byId('plan').addEventListener('input', () => {
+  renderPlannedTime();
+  byId('plan-status').textContent = '';
+});
+byId('plan').addEventListener('submit', event => {
+  event.preventDefault();
+  if (simulation.phase !== 'production' || simulation.day >= dates.length) return;
+  if (simulation.downDays.includes(simulation.day)) {
+    submitProduction([], []);
+    return;
+  }
+  const maintenance = pmRows().map(row => row.querySelector('select').value);
+  const draft = productRows().map(row => {
+    const input = row.querySelector('input');
+    return { product: row.querySelector('select').value, quantity: input.valueAsNumber,
+      entered: input.value !== '' || input.validity.badInput };
+  });
+  const plan = draft.every(entry => !entry.product && !entry.entered) ? [] : draft;
+  // Invalid plans are reported right away; valid ones are reviewed first. Nothing runs until the participant confirms.
+  if (executeProductionDay(simulation, plan, maintenance).errors) {
+    submitProduction(plan, maintenance);
+    return;
+  }
+  const items = productRows().filter(row => row.querySelector('select').value).map((row, index) =>
+    (index + 1) + '. ' + row.querySelector('select').value + ': ' + format.format(row.querySelector('input').valueAsNumber) + ' ft (' + row.querySelector('.planned-time').textContent + ')');
+  if (maintenance.length) items.push('Preventive maintenance: ' + maintenance.map(name => name + ' ($' + machineByName[name].pmCost + ')').join(', ') + ' (' + pmHours + ' h in total)');
+  if (!items.length) items.push('No production and no preventive maintenance today.');
+  openReview({kind:'production', intro:'Your production schedule for ' + dateLabel.format(new Date(dates[simulation.day])) + ':', items,
+    total:plan.length || maintenance.length ? byId('planned-total').textContent : '',
+    note:'After you confirm, today’s production runs and this schedule can no longer be changed.',
+    confirmLabel:'Confirm and run production', detail:describePlan(plan.filter(entry => entry.product)) + (maintenance.length ? '; PM: ' + maintenance.join(' + ') : ''),
+    onConfirm:() => submitProduction(plan, maintenance)});
+});
+// Review step before an action that cannot be undone (running production, preparing orders).
+// Going back changes nothing; the decision only takes effect on Confirm.
+let pendingReview = null;
+function openReview(review) {
+  pendingReview = review;
+  byId('review-intro').textContent = review.intro;
+  const list = byId('review-list');
+  list.replaceChildren(...review.items.map(text => Object.assign(document.createElement('li'), {textContent:text})));
+  byId('review-total').textContent = review.total;
+  byId('review-total').hidden = !review.total;
+  byId('review-note').textContent = review.note;
+  byId('review-confirm').textContent = review.confirmLabel;
+  logEvent(review.kind + '_review_opened', {detail:review.detail});
+  byId('review').showModal();
+  byId('review-back').focus();
+}
+function closeReview(confirmed, how) {
+  const review = pendingReview;
+  if (!review) return;
+  pendingReview = null;
+  logEvent(review.kind + (confirmed ? '_review_confirmed' : '_review_back'), {detail:how});
+  if (byId('review').open) byId('review').close();
+  if (confirmed) review.onConfirm();
+}
+byId('review-confirm').addEventListener('click', () => closeReview(true));
+byId('review-back').addEventListener('click', () => closeReview(false));
+byId('review').addEventListener('cancel', () => closeReview(false, 'Escape key'));
+const assignmentDialog = byId('assignment');
+const assignmentRows = byId('assignment-rows');
+const assignmentForm = byId('assignment-form');
+function selectedOrderIds() {
+  return Array.from(assignmentRows.querySelectorAll('input:checked'), input => input.value);
+}
+function updateAssignmentSelection() {
+  const selected = selectedOrderIds();
+  const result = prepareOrders(simulation, selected);
+  byId('assignment-status').textContent = result.error ?? '';
+  byId('confirm-assignment').disabled = !selected.length || Boolean(result.error);
+  byId('skip-assignment').disabled = selected.length > 0;
+}
+byId('assign-inventory').addEventListener('click', () => {
+  if (simulation.phase !== 'preparation' || simulation.day >= dates.length) return;
+  const orders = eligibleOrders(simulation);
+  byId('assignment-options').hidden = !orders.length;
+  byId('assignment-summary').textContent = orders.length
+    ? 'Each order below can be covered on its own by current stock. Select the orders to prepare today.'
+    : 'No customer orders have enough finished goods to be prepared today.';
+  byId('assignment-selection').textContent = orders.length
+    ? 'Orders for the same product draw from the same inventory.' : '';
+  assignmentRows.replaceChildren();
+  for (const order of orders) {
+    const row = assignmentRows.insertRow();
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = order.id;
+    input.setAttribute('aria-label', 'Prepare ' + order.id);
+    // Round 2 on: the orders prepared on this day in the previous round start selected.
+    input.checked = Boolean(previousDecisions?.[simulation.day]?.prepared.includes(order.id));
+    row.insertCell().append(input);
+    // Current stock is not shown here: it is dynamic information, available through Information Request.
+    for (const value of [order.id, order.product, format.format(order.quantity), shortDate.format(new Date(order.due))]) {
+      row.insertCell().textContent = value;
+    }
+  }
+  updateAssignmentSelection();
+  logEvent('preparation_opened', {orders:orders.map(order => order.id).join('; ')});
+  assignmentDialog.showModal();
+});
+assignmentForm.addEventListener('change', updateAssignmentSelection);
+byId('close-assignment').addEventListener('click', () => {
+  logEvent('preparation_back');
+  assignmentDialog.close();
+});
+// Escape closes the dialog without a decision.
+assignmentDialog.addEventListener('cancel', () => logEvent('preparation_back', {detail:'Escape key'}));
+const currency = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+const percent = new Intl.NumberFormat('en', {style:'percent', maximumFractionDigits:1});
+const csvColumns = [
+  ['participant_id', () => participantId], ['round', event => event.episode], ['version', event => event.version], ['sequence', event => event.sequence],
+  ['timestamp', event => event.timestamp], ['elapsed_seconds', event => event.elapsedSeconds],
+  ['sim_date', event => event.date], ['phase', event => event.phase], ['event_type', event => event.type],
+  ['request_sequence', event => event.requestSequence], ['question', event => event.question],
+  ['input_method', event => event.inputMethod], ['voice_transcript', event => event.voiceTranscript],
+  ['view_seconds', event => event.viewSeconds],
+  ['answer_outcome', event => event.outcome], ['answer_topic', event => event.topic], ['answer_text', event => event.answer],
+  ['production_plan', event => event.plan], ['changed_from_previous', event => event.changedFromPrevious], ['production_hours', event => event.productionHours],
+  ['changeover_minutes', event => event.changeoverMinutes], ['total_hours', event => event.totalHours],
+  ['pm_machines', event => event.pmMachines], ['pm_cost', event => event.pmCost],
+  ['breakdown_probability', event => event.breakdownProbability], ['random_number', event => event.randomNumber],
+  ['breakdown_machine', event => event.breakdownMachine], ['repair_cost', event => event.repairCost],
+  ['produced_ft', event => event.producedFt], ['machine_status_after', event => event.machineStatus],
+  ['orders', event => event.orders], ['detail', event => event.detail],
+  ['on_time_count', event => event.onTimeCount], ['due_count', event => event.dueCount],
+  ['on_time_rate', event => event.onTimeRate], ['prepared_count', event => event.preparedCount],
+  ['revenue', event => event.revenue], ['cost', event => event.cost], ['penalty', event => event.penalty],
+  ['order_profit', event => event.orderProfit], ['profit', event => event.profit],
+];
+function csvCell(value) {
+  if (value === undefined || value === null) return '';
+  const text = String(value);
+  return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+function episodeCsv() {
+  const lines = [csvColumns.map(([name]) => name).join(',')];
+  for (const event of eventLog) lines.push(csvColumns.map(([, read]) => csvCell(read(event))).join(','));
+  // A byte-order mark lets Excel read the file as UTF-8.
+  return '\ufeff' + lines.join('\r\n') + '\r\n';
+}
+function episodeJson() {
+  return JSON.stringify({participantId, round:episodeNumber, version:currentVersion, design:'within-setting', trapOrders:currentTrapOrders, decoyOrder:setting.decoyOrder,
+    prefilledFrom:previousDecisions ? 'Round ' + (episodeNumber - 1) : null,
+    benchmarks:benchmarks[currentVersion], bestPossibleShown:{onTimeCount:bestOnTime(currentVersion), profit:bestProfit(currentVersion)},
+    startedAt:episodeStartedAt?.toISOString() ?? null, completedAt:episodeCompletedAt?.toISOString() ?? null,
+    exportedAt:new Date().toISOString(), userAgent:navigator.userAgent,
+    startDay:dates[0], customerOrders, openingFinishedGoods:openingFinished, openingRawMaterial:openingRaw, rawMaterialDeliveries:rawArrivals,
+    machineSettings:{machines, pmHours, breakdownBands:breakdownBands.map(band => ({below:Number.isFinite(band.below) ? band.below : null, probability:band.probability})),
+      ...episodeMachineSettings},
+    results:simulation.results ?? null, days:simulation.productionHistory, events:eventLog}, null, 2);
+}
+function exportFileName(extension) {
+  return 'Line35V6_' + (participantId.replace(/[^A-Za-z0-9_-]+/g, '_') || 'participant') + '_Round' + episodeNumber + '.' + extension;
+}
+function downloadFile(name, content, type) {
+  const url = URL.createObjectURL(new Blob([content], {type}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function exportEpisodeData() {
+  downloadFile(exportFileName('csv'), episodeCsv(), 'text/csv;charset=utf-8');
+  downloadFile(exportFileName('json'), episodeJson(), 'application/json');
+  byId('data-export-status').textContent = 'Your round data was downloaded to this computer as ' +
+    exportFileName('csv') + ' and ' + exportFileName('json') + '. If the files did not download, use the buttons below.';
+}
+// Start the next episode: a fresh week with the same participant ID.
+// Start an episode from its first day: a fresh week with the same participant ID.
+function startEpisode(index, detail = '') {
+  loadEpisode(index);
+  simulation = openingState();
+  informationRequests = [];
+  eventLog = [];
+  episodeStartedAt = new Date();
+  episodeCompletedAt = null;
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  byId('episode-label').textContent = 'Round ' + episodeNumber + ' of ' + totalEpisodes;
+  byId('research-version').textContent = researchMode ? ' Setting ' + currentVersion : '';
+  renderHistory();
+  byId('execution-status').textContent = '';
+  byId('execution-status').classList.remove('breakdown', 'notice');
+  byId('data-export-status').textContent = '';
+  for (const id of ['welcome', 'performance', 'summary']) byId(id).hidden = true;
+  byId('scheduling').hidden = false;
+  byId('schedule-navigation').hidden = false;
+  logEvent('episode_start', {detail:'Participant ID ' + participantId + '; setting ' + currentVersion + (previousDecisions ? '; decisions from Round ' + (episodeNumber - 1) + ' filled in' : '') + (detail ? '; ' + detail : ''),
+    machineStatus:describeMachines(simulation.machines)});
+  logEvent('day_start');
+  const arrived = newOrdersToday();
+  if (arrived.length) logEvent('orders_arrived', {orders:arrived.map(order => order.id).join('; '),
+    detail:arrived.map(order => order.id + ': ' + order.quantity + ' ft of ' + order.product + ', due ' + order.due).join('; ')});
+  renderProductionDay();
+  byId('briefing-link').hidden = false;
+  byId('plan-status').textContent = 'Round ' + episodeNumber + ' has started.';
+  byId('episode-jump').value = String(episodeNumber);
+  openBriefing(true);
+}
+// ---------------------------------------------------------------- Episode briefing (Episodes 2-4)
+// What happened before the participant takes over, in one sentence or two.
+function eventSummary() {
+  const today = dates[episodeStartDay];
+  const breakdown = simulation.announcedBreakdown;
+  if (breakdown) {
+    const downDays = simulation.downDays.map(day => weekdayName(dates[day]));
+    return 'On ' + dateLabel.format(new Date(breakdown.date)) + ', the ' + breakdown.machine + ' broke down at the start of the day. Cause: ' + breakdown.cause +
+      ' The line was down on ' + downDays.join(' and ') + ', and no production was possible. The ' + breakdown.machine +
+      ' has been repaired (repair cost $' + breakdown.repairCost + '), and production resumes on ' + dateLabel.format(new Date(today)) + '.';
+  }
+  const delayed = rawArrivals.filter(entry => entry.originalDate === today);
+  if (delayed.length) {
+    return delayed.map(entry => 'The ' + entry.material + ' raw material delivery (' + format.format(entry.quantityFt) + ' ft) expected on ' +
+      dateLabel.format(new Date(today)) + ' has been delayed. It is now expected on ' + dateLabel.format(new Date(entry.date)) + '.').join(' ');
+  }
+  const arrived = customerOrders.filter(order => order.announced && order.arrival === today);
+  if (arrived.length) {
+    return arrived.length + ' new customer ' + (arrived.length === 1 ? 'order' : 'orders') + ' arrived on the morning of ' + dateLabel.format(new Date(today)) + ': ' +
+      arrived.map(order => order.id + ' (' + format.format(order.quantity) + ' ft of ' + order.product + ', due ' + dateLabel.format(new Date(order.due)) + ')').join('; ') + '.';
+  }
+  return '';
+}
+const weekdayName = date => new Intl.DateTimeFormat('en', {weekday:'long', timeZone:'UTC'}).format(new Date(date));
+// The notice kept beside the plan on the take-over day (new orders already have their own notice).
+function takeoverNotice() {
+  if (newOrdersToday().length) return '';
+  const summary = eventSummary();
+  return summary ? dateLabel.format(new Date(dates[simulation.day])) + ': ' + summary : '';
+}
+function openBriefing(first = false) {
+  // The briefing describes the start of the round, also when it is opened again later in the week.
+  const today = dates[0];
+  byId('briefing-title').textContent = 'Round ' + episodeNumber + ': ' + dateLabel.format(new Date(today));
+  byId('briefing-event').textContent = eventSummary();
+  byId('briefing-task').textContent = 'From ' + dateLabel.format(new Date(today)) + ' through ' + dateLabel.format(new Date(dates.at(-1))) +
+    ', plan production and prepare customer orders. All orders in this round are due by ' + dateLabel.format(new Date(dates.at(-1))) + '.' +
+    (previousDecisions ? ' This is the same week as before. Each day, your decisions from Round ' + (episodeNumber - 1) + ' are filled in; you can keep or change any of them.' : '');
+  byId('briefing-start').textContent = first ? 'Start planning' : 'Close';
+  byId('briefing').dataset.first = first ? 'true' : '';
+  logEvent('briefing_opened');
+  byId('briefing').showModal();
+}
+byId('briefing').addEventListener('close', () => {
+  if (byId('briefing').dataset.first) {
+    // Round time starts when the participant closes the briefing.
+    byId('briefing').dataset.first = '';
+    episodeStartedAt = new Date();
+    logEvent('briefing_closed', {detail:'Participant takes over'});
+  } else {
+    logEvent('briefing_reclosed');
+  }
+  byId('schedule-title').focus();
+});
+byId('briefing-link').addEventListener('click', () => openBriefing(false));
+byId('start-next-episode').addEventListener('click', () => {
+  if (episodeNumber >= totalEpisodes) {
+    showSummary();
+    return;
+  }
+  const index = episodes.findIndex(episode => episode.number === episodeNumber + 1);
+  if (index >= 0) startEpisode(index);
+});
+// Research tools: jump to the start of any episode to check its design.
+// While testing, SHOW_RESEARCH_TOOLS is true and the jump control is always visible.
+// Before giving the simulator to participants, set it to false: the control then appears only with ?mode=research.
+const SHOW_RESEARCH_TOOLS = true;
+const researchMode = SHOW_RESEARCH_TOOLS || new URLSearchParams(location.search).get('mode') === 'research';
+byId('episode-jump-field').hidden = !researchMode;
+byId('episode-jump').addEventListener('change', event => {
+  if (!episodes.length) buildRounds(byId('participant-id').value.trim() || participantId || 'researcher');
+  const index = episodes.findIndex(episode => String(episode.number) === event.target.value);
+  if (index < 0) return;
+  if (!window.confirm('Start Round ' + episodes[index].number + ' from Wednesday? Progress in the current round will be lost.')) {
+    event.target.value = episodeStartedAt ? String(episodeNumber) : '';
+    return;
+  }
+  participantId = byId('participant-id').value.trim() || participantId || 'researcher';
+  if (!episodes.length) buildRounds(participantId);
+  startEpisode(index, 'research mode jump');
+});
+byId('download-csv').addEventListener('click', () => downloadFile(exportFileName('csv'), episodeCsv(), 'text/csv;charset=utf-8'));
+byId('download-json').addEventListener('click', () => downloadFile(exportFileName('json'), episodeJson(), 'application/json'));
+// ---------------------------------------------------------------- Summary of all episodes
+const clock = seconds => {
+  const total = Math.max(0, Math.round(seconds));
+  return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+};
+const span = seconds => {
+  const total = Math.max(0, Math.round(seconds));
+  return total < 60 ? total + ' s' : Math.floor(total / 60) + ' min ' + (total % 60) + ' s';
+};
+const weekday = date => new Intl.DateTimeFormat('en', {weekday:'long', timeZone:'UTC'}).format(new Date(date));
+// Facts and tables derived from one archived episode.
+function analyzeEpisode(entry) {
+  // The rush orders of the round (announced on Wednesday morning) and their products.
+  const rush = entry.customerOrders.filter(order => order.announced);
+  const rushPattern = new RegExp('\\b(' + [...rush.map(order => order.id), ...new Set(rush.map(order => order.product))].join('|') + ')\\b', 'i');
+  const disruption = {label:'Round ' + entry.number, subject:'the new orders',
+    start:events => events.find(event => event.type === 'briefing_closed'),
+    related:event => event.topic === 'customer-orders' || rushPattern.test(event.question ?? '')};
+  const requests = entry.events.filter(event => event.type === 'information_request');
+  const reviews = entry.events.filter(event => event.type === 'answer_viewed_again');
+  const viewSeconds = Math.round(entry.events.filter(event => event.type === 'answer_closed')
+    .reduce((total, event) => total + (event.viewSeconds ?? 0), 0) * 10) / 10;
+  const dayOf = date => entry.days.find(day => day.date === date);
+  const start = disruption.start(entry.events);
+  const after = start ? requests.filter(event => event.sequence > start.sequence) : [];
+  const firstAfter = after[0];
+  const firstRelated = after.find(event => disruption.related?.(event));
+  const orders = entry.customerOrders.filter(order => order.due <= entry.dates.at(-1));
+  const onTime = [], late = [], unprepared = [];
+  for (const order of orders) {
+    const prepared = entry.preparedOrders[order.id];
+    if (!prepared) unprepared.push(order.id);
+    else if (prepared > order.due) late.push(order.id + ' (' + daysBetween(order.due, prepared) + (daysBetween(order.due, prepared) === 1 ? ' day' : ' days') + ' late)');
+    else onTime.push(order.id);
+  }
+  const beforeProduction = requests.filter(event => event.phase === 'production').length;
+  const facts = [];
+  facts.push(requests.length
+    ? 'You made ' + requests.length + (requests.length === 1 ? ' information request' : ' information requests') + ': ' + beforeProduction +
+      ' before submitting the day’s production plan and ' + (requests.length - beforeProduction) + ' while preparing customer orders.'
+    : 'You made no information requests in this round.');
+  if (requests.length) facts.push('You opened earlier answers again ' + reviews.length + (reviews.length === 1 ? ' time' : ' times') +
+    (reviews.length ? ' (' + new Set(reviews.map(event => event.date + '#' + event.requestSequence)).size + ' different answers)' : '') +
+    '. Answers were open for ' + span(viewSeconds) + ' in total.');
+  if (requests.length && !start) facts.push('Your first request was on ' + weekday(requests[0].date) + ', ' + span(requests[0].elapsedSeconds) +
+    ' after the round started: “' + requests[0].question + '”.');
+  if (start) {
+    facts.push(firstAfter
+      ? 'Your first request came ' + span(firstAfter.elapsedSeconds - start.elapsedSeconds) + ' after the round started, on ' + weekday(firstAfter.date) + ': “' + firstAfter.question + '”.'
+      : 'You made no information requests in this round.');
+    facts.push(firstRelated
+      ? 'Your first request about ' + disruption.subject + ' came ' + span(firstRelated.elapsedSeconds - start.elapsedSeconds) + ' after the round started, on ' +
+        weekday(firstRelated.date) + ': “' + firstRelated.question + '”. In total, ' + after.filter(event => disruption.related(event)).length + ' of your ' +
+        after.length + ' requests concerned ' + disruption.subject + '.'
+      : 'You made no requests about ' + disruption.subject + '.');
+  }
+  facts.push('Orders due this week: ' + orders.length + '. Prepared on time: ' + (onTime.join(', ') || 'none') + '. Prepared late: ' +
+    (late.join(', ') || 'none') + '. Not prepared: ' + (unprepared.join(', ') || 'none') + '.');
+  const pmDays = entry.days.filter(day => day.preventiveMaintenance?.length);
+  const downtimeDays = entry.days.filter(day => day.downtimeMaintenance?.length);
+  facts.push('Preventive maintenance: ' + (pmDays.length ? pmDays.map(day => weekday(day.date) + ' (' + day.preventiveMaintenance.join(', ') + ')').join('; ') : 'none') +
+    (downtimeDays.length ? '; during downtime: ' + downtimeDays.map(day => weekday(day.date) + ' (' + day.downtimeMaintenance.join(', ') + ')').join('; ') : '') +
+    '. Breakdowns: ' + (entry.days.filter(day => day.breakdown).map(day => day.breakdown.machine + ' on ' + weekday(day.date)).join('; ') || 'none') + '.');
+  // Request sequence, with a marker where the change took effect.
+  const sequence = [];
+  const numberOf = event => requests.findIndex(request => request.requestSequence === event.requestSequence && request.date === event.date) + 1;
+  const timeline = [...requests, ...reviews].sort((a, b) => a.sequence - b.sequence);
+  for (const event of timeline.filter(item => item.type === 'answer_viewed_again')) event.reviewOf = numberOf(event);
+  for (const [index, event] of requests.entries()) {
+    if (start && event.sequence > start.sequence && (index === 0 || requests[index - 1].sequence < start.sequence)) sequence.push({divider:true, at:start.sequence});
+    const day = dayOf(event.date);
+    sequence.push({at:event.sequence, number:index + 1, day:weekday(event.date), time:clock(event.elapsedSeconds),
+      stage:(event.phase === 'production' ? 'Before production plan' : 'Preparing orders') + (day?.lineDown ? ' (line down)' : ''),
+      question:event.question, topic:topicLabels[event.topic] ?? (event.outcome === 'answered' ? '—' : 'Not recognized'),
+      outcome:event.outcome === 'answered' ? 'Answered' : event.outcome === 'clarification' ? 'Asked to clarify' :
+        event.outcome === 'unavailable' ? 'Unavailable' : 'Not answered'});
+  }
+  if (start && !after.length) sequence.push({divider:true, at:Infinity});
+  // Views of earlier answers, placed in time order among the requests.
+  for (const event of reviews) {
+    const day = dayOf(event.date);
+    const insertAt = sequence.findIndex(item => !item.divider && item.at > event.sequence);
+    const row = {at:event.sequence, review:true, number:'', day:weekday(event.date), time:clock(event.elapsedSeconds),
+      stage:(event.phase === 'production' ? 'Before production plan' : 'Preparing orders') + (day?.lineDown ? ' (line down)' : ''),
+      question:event.question, topic:topicLabels[event.topic] ?? '—', outcome:'Viewed again (#' + event.reviewOf + ')'};
+    if (insertAt < 0) sequence.push(row); else sequence.splice(insertAt, 0, row);
+  }
+  // Daily decisions.
+  const daily = entry.dates.map(date => {
+    const day = dayOf(date) ?? {};
+    const events = [];
+    if (day.breakdown) events.push(day.breakdown.machine + ' breakdown');
+    if (day.lineDown) events.push('Line down');
+    const arrived = entry.customerOrders.filter(order => order.announced && order.arrival === date);
+    if (arrived.length) events.push('New orders: ' + arrived.map(order => order.id).join(', '));
+    const delivered = entry.rawArrivals.filter(arrival => arrival.date === date).map(arrival => arrival.material);
+    if (delivered.length) events.push('Delivered: ' + delivered.join(', '));
+    const delayed = entry.rawArrivals.filter(arrival => arrival.originalDate === date).map(arrival => arrival.material);
+    if (delayed.length) events.push('Expected but delayed: ' + delayed.join(', '));
+    return {day:weekday(date),
+      production:day.lineDown ? 'None (line down)' : day.production?.length ? day.production.map(run => run.product + ' ' + format.format(run.plannedFt) + ' ft').join(', ') +
+        (day.breakdown ? ' — lost to breakdown' : '') : 'None',
+      hours:day.hours ? formatDuration(day.hours * 60) : '0 h',
+      pm:(day.preventiveMaintenance?.join(', ') || '—') + (day.downtimeMaintenance?.length ? '; during downtime: ' + day.downtimeMaintenance.join(', ') : ''),
+      events:events.join('; ') || '—',
+      prepared:(day.preparedOrderIds?.join(', ') || '—') + (day.skippedReplayOrders?.length ? ' (not enough stock: ' + day.skippedReplayOrders.join(', ') + ')' : '')};
+  });
+  const relatedCount = start ? after.filter(event => disruption.related?.(event)).length : '';
+  return {disruption, requests, reviews, viewSeconds, beforeProduction, facts, sequence, daily, onTime, late, unprepared, start, firstAfter, firstRelated, relatedCount};
+}
+function appendTable(container, caption, headers, rows) {
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = caption;
+  const wrap = document.createElement('div');
+  wrap.className = 'table-wrap';
+  const table = document.createElement('table');
+  table.setAttribute('aria-label', caption);
+  const head = table.createTHead().insertRow();
+  for (const label of headers) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = label;
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    if (row.divider) {
+      tr.className = 'divider';
+      const cell = tr.insertCell();
+      cell.colSpan = headers.length;
+      cell.textContent = row.text;
+      continue;
+    }
+    for (const value of row) tr.insertCell().textContent = value;
+  }
+  wrap.append(table);
+  details.append(summary, wrap);
+  container.append(details);
+}
+function showSummary() {
+  const overview = byId('summary-overview');
+  overview.replaceChildren();
+  const sections = byId('summary-episodes');
+  sections.replaceChildren();
+  for (const entry of episodeArchive) {
+    const analysis = analyzeEpisode(entry);
+    const row = overview.insertRow();
+    for (const value of ['Round ' + entry.number,
+      percent.format(entry.results.onTimePreparationRate ?? 0) + ' (' + entry.results.onTimeCount + ' of ' + entry.results.dueInEpisodeCount + ')',
+      currency.format(entry.results.profit), String(analysis.requests.length)]) row.insertCell().textContent = value;
+    row.cells[2].className = row.cells[3].className = 'numeric';
+    addBestLines(row, entry);
+    const section = document.createElement('section');
+    section.className = 'summary-episode';
+    const heading = document.createElement('h2');
+    heading.textContent = 'Round ' + entry.number;
+    const label = document.createElement('p');
+    label.className = 'muted';
+    label.textContent = dateLabel.format(new Date(entry.dates[0])) + ' – ' + dateLabel.format(new Date(entry.dates.at(-1)));
+    const list = document.createElement('ul');
+    list.className = 'summary-facts';
+    for (const fact of analysis.facts) {
+      const item = document.createElement('li');
+      item.textContent = fact;
+      list.append(item);
+    }
+    section.append(heading, label, list);
+    const dividerText = '— ' + analysis.disruption.label + ' —';
+    appendTable(section, 'Information request sequence (' + analysis.requests.length + ' requests, ' + analysis.reviews.length + ' views again)',
+      ['#', 'Day', 'Time into round', 'Stage', 'Question', 'Topic', 'Result'],
+      analysis.sequence.filter(item => !item.divider).map(item =>
+        [item.number, item.day, item.time, item.stage, item.question, item.topic, item.outcome]));
+    appendTable(section, 'Daily decisions', ['Day', 'Production planned', 'Planned time', 'Preventive maintenance', 'Events', 'Orders prepared'],
+      analysis.daily.map(day => [day.day, day.production, day.hours, day.pm, day.events, day.prepared]));
+    sections.append(section);
+  }
+  byId('performance').hidden = true;
+  byId('summary').hidden = false;
+  downloadFile(summaryFileName(), summaryCsv(), 'text/csv;charset=utf-8');
+  byId('summary-export-status').textContent = 'A summary of all rounds was downloaded as ' + summaryFileName() + '. If it did not download, use the button below.';
+  byId('summary-title').focus();
+}
+const summaryFileName = () => 'Line35V6_' + (participantId.replace(/[^A-Za-z0-9_-]+/g, '_') || 'participant') + '_Summary.csv';
+// One row per round: outcomes, analysis measures, request counts and timing, and decisions.
+function summaryCsv() {
+  const columns = ['participant_id', 'round', 'setting', 'on_time_count', 'due_count', 'on_time_rate', 'profit', 'order_profit',
+    'revenue', 'cost', 'penalty', 'pm_cost', 'repair_cost', 'on_time_ft', 'due_ft', 'on_time_rate_by_volume', 'total_days_late',
+    'orders_on_time', 'orders_late', 'orders_not_prepared', 'trap_orders', 'trap_orders_prepared', 'decoy_order', 'decoy_order_prepared', 'rush_orders_on_time',
+    'pm_days', 'pm_during_downtime', 'pm_count', 'breakdowns', 'breakdown_days',
+    'end_level_roll_former', 'end_level_flying_saw', 'end_level_uncoiler', 'end_level_payoff_table', 'end_finished_goods_ft',
+    'requests_total', 'requests_before_production', 'requests_while_preparing', 'requests_not_answered', 'requests_voice',
+    'requests_machines', 'requests_prices_costs', 'requests_new_orders', 'answers_viewed_again', 'answer_view_seconds',
+    'first_request_seconds', 'plan_edits', 'submits_blocked', 'production_reviews_back', 'preparation_reviews_back', 'history_views', 'round_seconds',
+    'best_on_time_count', 'best_profit', 'on_time_gap', 'profit_gap', 'on_time_pct_of_best', 'profit_pct_of_best',
+    'prefilled', 'days_plan_changed', 'days_preparation_changed', 'plan_changes_by_day'];
+  const lines = [columns.join(',')];
+  for (const entry of [...episodeArchive].sort((a, b) => a.number - b.number)) {
+    const a = analyzeEpisode(entry);
+    const r = entry.results;
+    const level = name => Math.round(r.endMachines[name] / machineByName[name].threshold * 1000) / 1000;
+    const rush = entry.customerOrders.filter(order => order.announced);
+    const startSeconds = a.start?.elapsedSeconds ?? 0;
+    lines.push([participantId, entry.number, entry.version, r.onTimeCount, r.dueInEpisodeCount, r.onTimePreparationRate, r.profit, r.orderProfit,
+      r.revenue, r.cost, r.penalty, r.pmCost, r.repairCost, r.onTimeFt, r.dueFt, r.dueFt ? Math.round(r.onTimeFt / r.dueFt * 1000) / 1000 : '', r.totalDaysLate,
+      a.onTime.join('; '), a.late.join('; '), a.unprepared.join('; '), entry.trapOrders.join('; '), entry.trapOrders.filter(id => entry.preparedOrders[id]).join('; '), setting.decoyOrder, entry.preparedOrders[setting.decoyOrder] ? 'yes' : 'no',
+      rush.filter(order => entry.preparedOrders[order.id] && entry.preparedOrders[order.id] <= order.due).map(order => order.id).join('; '),
+      entry.days.filter(day => day.preventiveMaintenance?.length).map(day => weekday(day.date) + ': ' + day.preventiveMaintenance.join(' + ')).join('; '),
+      entry.days.filter(day => day.downtimeMaintenance?.length).map(day => weekday(day.date) + ': ' + day.downtimeMaintenance.join(' + ')).join('; '),
+      r.pmCount, r.breakdownCount, entry.days.filter(day => day.breakdown).map(day => weekday(day.date) + ': ' + day.breakdown.machine).join('; '),
+      level('Roll-Former'), level('Flying Saw'), level('Uncoiler'), level('Pay-off Table'),
+      Object.values(r.endFinished).reduce((total, value) => total + value, 0),
+      a.requests.length, a.beforeProduction, a.requests.length - a.beforeProduction, a.requests.filter(event => event.outcome !== 'answered').length,
+      a.requests.filter(event => event.inputMethod && event.inputMethod !== 'typed').length,
+      a.requests.filter(event => machineTopics.includes(event.topic)).length,
+      a.requests.filter(event => ['unit-cost', 'market-price', 'product-financials'].includes(event.topic)).length,
+      a.relatedCount, a.reviews.length, a.viewSeconds,
+      a.requests[0] ? Math.round((a.requests[0].elapsedSeconds - startSeconds) * 10) / 10 : '',
+      entry.events.filter(event => event.type === 'plan_row_edited' || event.type === 'pm_row_edited').length,
+      entry.events.filter(event => event.type === 'submit_blocked').length,
+      entry.events.filter(event => event.type === 'production_review_back').length,
+      entry.events.filter(event => event.type === 'preparation_review_back').length,
+      entry.events.filter(event => event.type === 'history_opened').length,
+      entry.events.at(-1)?.elapsedSeconds,
+      bestOnTime(entry.version), bestProfit(entry.version), bestOnTime(entry.version) - r.onTimeCount,
+      Math.round((bestProfit(entry.version) - r.profit) * 100) / 100, Math.round(r.onTimeCount / bestOnTime(entry.version) * 1000) / 1000, Math.round(r.profit / bestProfit(entry.version) * 1000) / 1000,
+      entry.number > 1 && entry.days.some(day => day.prefilledPlan) ? 'yes' : 'no',
+      entry.number > 1 ? entry.days.filter(day => day.planChanged).length : '',
+      entry.number > 1 ? entry.days.filter(day => day.preparationChanged).length : '',
+      entry.number > 1 ? entry.days.map(day => weekday(day.date) + ': ' + (day.planChanged ? 'plan changed' : 'plan kept') + (day.preparationChanged ? ', orders changed' : ', orders kept')).join('; ') : ''].map(csvCell).join(','));
+  }
+  return '\ufeff' + lines.join('\r\n') + '\r\n';
+}
+byId('download-summary').addEventListener('click', () => downloadFile(summaryFileName(), summaryCsv(), 'text/csv;charset=utf-8'));
+// Orders due this round that were not prepared on time: late (with days and penalty) or not prepared.
+function roundProblems(entry) {
+  const late = [], unprepared = [];
+  for (const order of entry.customerOrders.filter(order => order.due <= entry.dates.at(-1))) {
+    const prepared = entry.preparedOrders[order.id];
+    if (!prepared) unprepared.push(order);
+    else if (prepared > order.due) late.push({order, days:daysBetween(order.due, prepared),
+      penalty:entry.results.orders.find(item => item.id === order.id)?.penalty ?? 0});
+  }
+  return {late, unprepared};
+}
+const orderLabel = order => order.id + ' (' + format.format(order.quantity) + ' ft of ' + order.product + ')';
+// The results of every completed round, for the results page and, during a round, the panel above the workspace.
+function fillHistory(tbody, entries) {
+  tbody.replaceChildren();
+  for (const entry of entries) {
+    const {late, unprepared} = roundProblems(entry);
+    const row = tbody.insertRow();
+    for (const value of ['Round ' + entry.number,
+      percent.format(entry.results.onTimePreparationRate ?? 0) + ' (' + entry.results.onTimeCount + ' of ' + entry.results.dueInEpisodeCount + ')',
+      currency.format(entry.results.profit),
+      late.map(item => item.order.id + ' (' + item.days + (item.days === 1 ? ' day' : ' days') + ')').join(', ') || 'None',
+      unprepared.map(order => order.id).join(', ') || 'None']) row.insertCell().textContent = value;
+    row.cells[2].className = 'numeric';
+    addBestLines(row, entry);
+  }
+}
+// Progress bar: the participant's result as a share of the highest possible (bar clamped to 0–100%; the text shows the true share).
+function setProgress(key, share, detail) {
+  const pct = Math.round(share * 1000) / 10;
+  const shown = Math.max(0, Math.min(100, pct));
+  byId(key + '-pct').textContent = pct + '%';
+  byId(key + '-fill').style.width = shown + '%';
+  const bar = byId(key + '-bar');
+  bar.setAttribute('aria-valuenow', String(shown));
+  bar.setAttribute('aria-valuetext', pct + '% of the highest possible (' + detail + ')');
+  bar.title = detail;
+  byId(key + '-note').textContent = detail;
+}
+// Highest possible values shown under the participant's own values in the results tables.
+function addBestLines(row, entry) {
+  const lines = [[1, 'Highest possible: ' + bestOnTime(entry.version) + ' of ' + entry.results.dueInEpisodeCount],
+    [2, 'Highest possible: ' + currency.format(bestProfit(entry.version))]];
+  for (const [cell, text] of lines) {
+    const span = document.createElement('span');
+    span.className = 'best-line';
+    span.textContent = text;
+    row.cells[cell].append(span);
+  }
+}
+function renderHistory() {
+  const earlier = episodeArchive.filter(entry => entry.number < episodeNumber).sort((a, b) => a.number - b.number);
+  byId('history-panel').hidden = !earlier.length;
+  byId('history-panel').open = false;
+  fillHistory(byId('history-rows'), earlier);
+}
+byId('history-panel').addEventListener('toggle', () => logEvent(byId('history-panel').open ? 'history_opened' : 'history_closed'));
+// Round results: the two outcome measures, the orders not completed on time, and all rounds so far.
+function showPerformance(results) {
+  byId('performance-title').textContent = 'Round ' + episodeNumber + ' results';
+  const last = episodeNumber >= totalEpisodes;
+  byId('start-next-episode').textContent = last ? 'View summary of all rounds' : 'Start Round ' + (episodeNumber + 1);
+  byId('start-next-episode').hidden = false;
+  byId('start-next-episode').disabled = false;
+  byId('next-episode-note').textContent = last ? 'You have completed all five rounds.' : '';
+  byId('performance-period').textContent = dateLabel.format(new Date(dates[0])) + ' – ' + dateLabel.format(new Date(dates.at(-1)));
+  byId('on-time-rate').textContent = results.onTimePreparationRate === null ? '—' : percent.format(results.onTimePreparationRate);
+  byId('on-time-detail').textContent = results.onTimeCount + ' of ' + results.dueInEpisodeCount +
+    ' orders due by ' + dateLabel.format(new Date(dates.at(-1))) + ' were prepared on or before their manufacturing due date.';
+  byId('profit-total').textContent = currency.format(results.profit);
+  const due = results.dueInEpisodeCount;
+  byId('on-time-best').textContent = 'Highest possible this round: ' + percent.format(bestOnTime(currentVersion) / due) + ' (' + bestOnTime(currentVersion) + ' of ' + due + ')';
+  byId('profit-best').textContent = 'Highest possible this round: ' + currency.format(bestProfit(currentVersion));
+  setProgress('on-time', results.onTimeCount / bestOnTime(currentVersion),
+    'You completed ' + results.onTimeCount + ' of the ' + bestOnTime(currentVersion) + ' orders that could be completed on time.');
+  setProgress('profit', results.profit / bestProfit(currentVersion),
+    currency.format(results.profit) + ' of the highest possible ' + currency.format(bestProfit(currentVersion)) + '.');
+  byId('profit-detail').textContent = 'From ' + results.preparedCount +
+    (results.preparedCount === 1 ? ' prepared order' : ' prepared orders') + ', less maintenance and repair costs.';
+  byId('profit-revenue').textContent = currency.format(results.revenue);
+  byId('profit-cost').textContent = '−' + currency.format(results.cost);
+  byId('profit-penalty').textContent = results.penalty ? '−' + currency.format(results.penalty) : currency.format(0);
+  byId('profit-pm').textContent = results.pmCost ? '−' + currency.format(results.pmCost) : currency.format(0);
+  byId('profit-repair').textContent = results.repairCost ? '−' + currency.format(results.repairCost) : currency.format(0);
+  byId('profit-net').textContent = currency.format(results.profit);
+  const entry = episodeArchive.find(item => item.number === episodeNumber);
+  const {late, unprepared} = roundProblems(entry);
+  const list = byId('problem-orders');
+  list.replaceChildren();
+  for (const item of late) {
+    const li = document.createElement('li');
+    li.textContent = orderLabel(item.order) + ': prepared ' + item.days + (item.days === 1 ? ' day' : ' days') + ' late (penalty ' + currency.format(item.penalty) + ').';
+    list.append(li);
+  }
+  for (const order of unprepared) {
+    const li = document.createElement('li');
+    li.textContent = orderLabel(order) + ': not prepared (no revenue).';
+    list.append(li);
+  }
+  if (!list.children.length) {
+    const li = document.createElement('li');
+    li.textContent = 'None. Every order was prepared on time.';
+    list.append(li);
+  }
+  fillHistory(byId('round-history-rows'), [...episodeArchive].sort((a, b) => a.number - b.number));
+  byId('scheduling').hidden = true;
+  byId('performance').hidden = false;
+  byId('performance-title').focus();
+}
+// Move to the next day: deliveries for that day arrive, and results are recorded after the last day.
+function advanceDay(result) {
+  const nextDay = simulation.day + 1;
+  const raw = {...simulation.raw};
+  for (const receipt of rawArrivals.filter(entry => entry.date === dates[nextDay])) {
+    raw[receipt.material] = (raw[receipt.material] ?? 0) + receipt.quantityFt;
+  }
+  simulation = {...simulation, day:nextDay, raw, phase:'production',
+    finished:result.finished, preparedOrders:result.preparedOrders};
+  if (nextDay === dates.length) simulation.results = episodeResults(simulation);
+}
+function finishPreparation(orderIds) {
+  const result = prepareOrders(simulation, orderIds);
+  if (result.error) {
+    byId('assignment-status').textContent = result.error;
+    return;
+  }
+  const day = simulation.productionHistory.at(-1);
+  day.preparedOrderIds = result.selections;
+  if (previousDecisions) {
+    const before = previousDecisions[simulation.day]?.prepared ?? [];
+    day.preparationChanged = !samePlan([...result.selections].sort(), [...before].sort());
+  }
+  day.preparationConfirmedAt = new Date().toISOString();
+  logEvent(result.selections.length ? 'orders_prepared' : 'preparation_skipped', {orders:result.selections.join('; ')});
+  day.finishedAfterPreparation = {...result.finished};
+  advanceDay(result);
+  informationRequests = [];
+  assignmentDialog.close();
+  if (!simulation.results) {
+    logEvent('day_start');
+    startDayEvents();
+  }
+  renderProductionDay();
+  byId('plan-status').textContent = result.selections.length
+    ? 'Orders prepared on ' + shortDate.format(new Date(day.date)) + ': ' + result.selections.join(', ') + '.'
+    : 'No orders prepared on ' + shortDate.format(new Date(day.date)) + '.';
+  if (simulation.results) {
+    episodeCompletedAt = new Date();
+    const results = simulation.results;
+    logEvent('episode_complete', {onTimeCount:results.onTimeCount, dueCount:results.dueInEpisodeCount,
+      onTimeRate:results.onTimePreparationRate, preparedCount:results.preparedCount, revenue:results.revenue,
+      cost:results.cost, penalty:results.penalty, orderProfit:results.orderProfit, pmCost:results.pmCost,
+      repairCost:results.repairCost, profit:results.profit, machineStatus:describeMachines(simulation.machines)});
+    const earlier = episodeArchive.findIndex(entry => entry.number === episodeNumber);
+    if (earlier >= 0) episodeArchive.splice(earlier, 1);
+    episodeArchive.push({number:episodeNumber, version:currentVersion, trapOrders:currentTrapOrders, startDay:episodeStartDay, results, events:[...eventLog], days:simulation.productionHistory,
+      dates:[...dates], customerOrders, rawArrivals, preparedOrders:{...simulation.preparedOrders}});
+    exportEpisodeData();
+    showPerformance(results);
+  } else {
+    const arrived = newOrdersToday();
+    if (arrived.length) logEvent('orders_arrived', {orders:arrived.map(order => order.id).join('; '),
+      detail:arrived.map(order => order.id + ': ' + order.quantity + ' ft of ' + order.product + ', due ' + order.due).join('; ')});
+    byId('schedule-title').focus();
+  }
+}
+function reviewPreparation(selected) {
+  const last = simulation.day === dates.length - 1;
+  const orderById = Object.fromEntries(customerOrders.map(order => [order.id, order]));
+  openReview({kind:'preparation', intro:selected.length
+      ? 'Orders to prepare on ' + dateLabel.format(new Date(dates[simulation.day])) + ':'
+      : 'You are skipping order preparation on ' + dateLabel.format(new Date(dates[simulation.day])) + '.',
+    items:selected.map(id => orderLabel(orderById[id])), total:'',
+    note:last ? 'This is the last day of the round. After you confirm, the round ends and your results are shown.'
+      : 'After you confirm, today ends and this decision can no longer be changed.',
+    confirmLabel:selected.length ? 'Confirm order preparation' : 'Confirm skipping', detail:selected.join('; ') || 'none',
+    onConfirm:() => finishPreparation(selected)});
+}
+assignmentForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const selected = selectedOrderIds();
+  if (selected.length) reviewPreparation(selected);
+});
+byId('skip-assignment').addEventListener('click', () => {
+  if (!selectedOrderIds().length) reviewPreparation([]);
+});
+const questionInput = byId('question');
+const requestButton = byId('request-button');
+const requestHistory = byId('request-history');
+
+// Every product code the data mentions. Used to normalize "D3510 GA" or "3510GA" to D3510GA.
+const knownProducts = new Set([...Object.keys(rates), ...Object.keys(materials),
+  ...Object.keys(productFinancials), ...Object.keys(openingFinished)]);
+// Products participants can schedule. Used to resolve a partial code such as "D3510".
+const offeredProducts = Object.keys(openingFinished);
+
+function normalizeQuestion(question) {
+  return question.toUpperCase()
+    // "D3510 GA", "d3510ga", "3510GA" → D3510GA, only when the result is a known product.
+    .replace(/\b(?:D\s?)?35\d{2}(?:\s?[A-Z]{1,3}\d{0,2})?\b/g, match => {
+      const code = 'D' + match.replace(/^D/, '').replace(/\s/g, '');
+      return knownProducts.has(code) ? code : match;
+    })
+    // "CO1", "CO 01", "co-1" → CO003
+    .replace(/\bCO\s?-?\s?0*(\d{1,3})\b/g, (match, number) => 'CO' + number.padStart(3, '0'));
+}
+
+// The delivery schedule as participants can know it on a given day. A delayed delivery shows its original date
+// until that date, and its new date (marked as delayed) from then on.
+function visibleArrivals(today) {
+  return rawArrivals.map(entry => entry.originalDate && today < entry.originalDate
+    ? {material:entry.material, quantityFt:entry.quantityFt, date:entry.originalDate, delayedFrom:null}
+    : {material:entry.material, quantityFt:entry.quantityFt, date:entry.date, delayedFrom:entry.originalDate ?? null});
+}
+
+function addDays(date, days) {
+  return new Date(Date.parse(date) + days * 864e5).toISOString().slice(0, 10);
+}
+
+function answerInformationRequest(question, state, previousRequest) {
+  const query = normalizeQuestion(question);
+  const productPattern = /\bD35[A-Z0-9]+(?:-[A-Z0-9]+)*\b/g;
+  const orders = [...new Set(query.match(/\bCO\d{3}\b/g) ?? [])];
+  let products = [...new Set(query.match(productPattern) ?? [])];
+  // Text outside product and order codes, so the "GA" in "D3510 GA" is not read as galvanized coil.
+  const otherText = query.replace(productPattern, ' ').replace(/\bCO\d{3}\b/g, ' ');
+  const stock = /\b(INVENTORY|STOCK|ON HAND|AVAILABLE|ENOUGH|HOW MUCH|HOW MANY|HAVE|QUANTITY|QUANTITIES)\b/.test(query);
+  const finished = /\b(FINISHED GOODS?|FINISHED PRODUCTS?|FG)\b/.test(query);
+  const rawCodes = query.match(/\b5\.210[A-Z0-9]+\b/g) ?? [];
+  const rawAliases = [
+    [/\b(AL|ALUMINUM|ALUMINIUM)\b/, '5.210AL40'],
+    [/\b(GA|GALVANI[ZS]ED)\b/, '5.210GA20'],
+    [/\b(S4|STAINLESS)\b/, '5.210S422'],
+  ];
+  const aliasCodes = rawAliases.filter(([pattern]) => pattern.test(otherText)).map(([, code]) => code);
+  const orderWords = /\b(ORDERS?|DUE|DEADLINES?)\b/.test(query);
+  // A reply that names a material after "Which raw material…?" is answered as that question.
+  const pendingRaw = previousRequest?.outcome === 'clarification' && ['raw-inventory', 'raw-delivery'].includes(previousRequest.pending) &&
+    (rawCodes.length > 0 || aliasCodes.length > 0) ? previousRequest.pending : null;
+  const deliveries = /\b(ARRIV\w*|DELIVER\w*|RECEIPTS?|INCOMING|COMING|REPLENISH\w*|RESTOCK\w*)\b/.test(query) || pendingRaw === 'raw-delivery';
+  const raw = rawCodes.length || pendingRaw || /\b(RAW MATERIALS?|COILS?)\b/.test(query) ||
+    (!finished && (stock || deliveries) && aliasCodes.length > 0) ||
+    // "When is the next delivery?" with no material named: report every scheduled raw material delivery.
+    (deliveries && !finished && !orderWords && !orders.length && !products.length);
+  const advice = /\b(WHAT SHOULD|WHICH SHOULD|SHOULD I|SHOULD WE|RECOMMEND|PRIORITIZE|BEST PLAN)\b/.test(query);
+  const changeover = /\b(CHANGE[ -]?OVERS?|SET[ -]?UP TIME|SWITCH(?:ING)? FROM|SWITCH(?:ING)? BETWEEN)\b/.test(query);
+  const cost = /\bCOSTS?\b/.test(query);
+  const price = /\b(PRICES?|SELLING PRICE|SALES? PRICE)\b/.test(query);
+  const earnings = /\b(EARN\w*|REVENUE|PROFIT\w*|MARGINS?|MONEY|WORTH)\b/.test(query);
+  const followUp = /^(?:(?:AND\s+)?(?:WHAT\s+ABOUT|HOW\s+ABOUT|AND)\s+)?D35[A-Z0-9]+(?:-[A-Z0-9]+)*[?.!]?\s*$/.test(query.trim());
+  const previousTopic = followUp ? previousRequest?.topic : null;
+  const reply = (outcome, text, inventory = [], topic = null) => ({outcome, text, inventory, topic});
+  const feet = quantity => format.format(quantity) + ' ft';
+  const today = dates[state.day];
+  const longDate = date => dateLabel.format(new Date(date));
+  const visibleOrders = customerOrders.filter(order => order.arrival <= today).sort(byDueDate);
+  const orderStatus = order => Object.hasOwn(state.preparedOrders, order.id) ? 'Prepared' : 'Open';
+  const plural = days => days + (days === 1 ? ' day' : ' days');
+  // Overdue status: calendar days past the manufacturing due date.
+  const lateness = order => {
+    const preparedDate = state.preparedOrders[order.id];
+    if (preparedDate) {
+      const late = daysBetween(order.due, preparedDate);
+      return 'Prepared on ' + longDate(preparedDate) + (late > 0 ? ', ' + plural(late) + ' late.' : ', on time.');
+    }
+    const overdue = daysBetween(order.due, today);
+    return overdue > 0 ? 'Open, overdue by ' + plural(overdue) + '.' : 'Open, not overdue.';
+  };
+
+  if (advice) return reply('unsupported', 'I can provide operational facts. What information would you like to check?');
+
+  // A partial code such as "D3510" matches more than one product.
+  for (const product of products.filter(code => !knownProducts.has(code))) {
+    const matches = offeredProducts.filter(code => code.startsWith(product));
+    if (matches.length > 1) return reply('clarification', 'Which product do you mean: ' + matches.join(', ') + '?');
+    if (matches.length === 1) products = products.map(code => code === product ? matches[0] : code);
+  }
+
+  if (changeover) {
+    const pair = query.match(/\bFROM\s+(D35[A-Z0-9-]+)\s+TO\s+(D35[A-Z0-9-]+)\b/);
+    if (!pair && products.length !== 2) {
+      return reply('clarification', 'Which product are you switching from, and which product are you switching to? Use “from” and “to” to specify the direction.', [], 'changeover');
+    }
+    // “Between” does not establish a direction. Report both when values differ.
+    const [from, to] = pair ? pair.slice(1) : products;
+    const minutes = changeoverMinutes[from]?.[to];
+    const reverse = changeoverMinutes[to]?.[from];
+    if (minutes === undefined || (!pair && reverse === undefined)) {
+      return reply('unavailable', 'Changeover time for ' + from + ' and ' + to + ' is unavailable.', [], 'changeover');
+    }
+    const text = from + ' → ' + to + ': ' + minutes + ' min.';
+    return reply('answered', !pair && reverse !== minutes ? text + ' ' + to + ' → ' + from + ': ' + reverse + ' min.' : text, [], 'changeover');
+  }
+  // Machines and maintenance: condition, thresholds, breakdown probability, PM and repair rules and costs.
+  const machineNames = [
+    [/\bROLL[ -]?FORM(?:ER|ERS|ING)?\b/, 'Roll-Former'], [/\bFLYING[ -]?SAWS?\b|\bSAWS?\b/, 'Flying Saw'],
+    [/\bUN[ -]?COILERS?\b/, 'Uncoiler'], [/\bPAY[ -]?OFF(?:[ -]?TABLES?)?\b/, 'Pay-off Table'],
+  ].filter(([pattern]) => pattern.test(query)).map(([, name]) => name);
+  const pmWords = /\b(PM|PMS|PREVENTIVE|PREVENTATIVE|MAINTENANCE|MAINTAIN\w*|SERVIC\w*)\b/.test(query);
+  const breakdownWords = /\b(BREAK[ -]?DOWNS?|BREAKS?\s+DOWN|BREAKING\s+DOWN|BROKE|BROKEN|FAILURES?|MALFUNCTION\w*|REPAIR\w*|FIX\w*|STOP\w*|DOWNTIME|RESUM\w*|LINE\s+(?:IS\s+)?DOWN|BACK\s+(?:IN|TO)\s+(?:OPERATION|PRODUCTION|SERVICE))\b/.test(query);
+  if (machineNames.length || pmWords || breakdownWords ||
+    /\b(MACHINES?|MACHINERY|EQUIPMENT|DETERIORAT\w*|THRESHOLDS?|WEAR|WORN|HEALTH)\b/.test(query)) {
+    const selected = machineNames.length ? machines.filter(machine => machineNames.includes(machine.name)) : machines;
+    const probabilityWords = /\b(PROBABILIT\w*|CHANCES?|RISKS?|LIKELY|LIKELIHOOD|ODDS|PERCENT\w*)\b/.test(query);
+    const costWords = /\b(COSTS?|PRICES?|EXPENSIVE|CHEAP|PAY|SPEND|MONEY|DOLLARS?|FEES?)\b/.test(otherText.replace(/\bPAY[ -]?OFF\b/g, ' '));
+    // Words that clearly ask for machine condition. "How much", "now" or "today" only lead to condition when nothing more specific was asked.
+    const statusWords = /\b(STATUS|HEALTH|CONDITION|STATE|DETERIORAT\w*|WEAR|WORN|LEVELS?|PRODUCED|CUMULATIVE|SINCE)\b/.test(query);
+    const thresholdWords = /\b(THRESHOLDS?|LIMITS?)\b/.test(query);
+    const durationWords = /\b(HOW LONG|DURATION|HOURS?|TIME)\b/.test(query);
+    const lastPm = name => {
+      const day = state.productionHistory.findLast(entry => entry.preventiveMaintenance?.includes(name));
+      return day ? longDate(day.date) : 'none this round';
+    };
+    const statusLine = machine => machine.name + ': ' + feet(state.machines[machine.name]) + ' produced since last preventive maintenance; PM threshold ' +
+      feet(machine.threshold) + '; deterioration level ' + levelFormat.format(machineLevel(state, machine.name)) + '. Last preventive maintenance: ' + lastPm(machine.name) + '.';
+    const probabilityTable = 'Daily breakdown probability of a machine, by its deterioration level: below 60%: 0%; 60–70%: 5%; 70–80%: 10%; 80–90%: 20%; 90–100%: 35%; 100% or more: 50%. ' +
+      'On a production day, each machine is checked separately, using its deterioration level after any preventive maintenance that day. If any machine breaks down, production stops for the whole day.';
+    const bandLine = machine => machine.name + ': deterioration level ' + levelFormat.format(machineLevel(state, machine.name)) + ', breakdown probability ' +
+      Math.round(breakdownProbability(machineLevel(state, machine.name)) * 100) + '%.';
+    const pmRule = 'Preventive maintenance takes ' + pmHours + ' h in total, whether you maintain one machine or several at the same time. It is done before production starts and counts toward the ' + dailyHours +
+      ' h of daily production time. It resets each maintained machine’s produced quantity since last preventive maintenance to 0. Add it to the daily plan with “+ Add preventive maintenance”, one row per machine.';
+    const pmCosts = 'Preventive maintenance cost per machine: ' + selected.map(machine => machine.name + ' $' + machine.pmCost).join(', ') + '.';
+    const breakdownRule = 'A breakdown stops the line for the whole day, and no production is completed that day. The machine that broke down is repaired that day and its produced quantity since last preventive maintenance is reset to 0. ' +
+      'During the downtime, you can choose preventive maintenance for other machines; it uses no production time and costs the usual maintenance cost. Breakdowns are checked only on days with production.';
+    const repairCosts = 'Repair cost per breakdown: ' + selected.map(machine => machine.name + ' $' + machine.repairCost).join(', ') + '.';
+    const history = state.productionHistory.filter(day => day.breakdown);
+    if (state.announcedBreakdown && !history.some(day => day.breakdown === state.announcedBreakdown)) {
+      history.push({date:state.announcedBreakdown.date, breakdown:state.announcedBreakdown});
+    }
+    const breakdownHistory = 'Breakdowns this round: ' + (history.length
+      ? history.map(day => day.breakdown.machine + ' on ' + longDate(day.date) +
+        (day.breakdown.cause ? ' (cause: ' + day.breakdown.cause.replace(/\.$/, '') + '; line down for ' + day.breakdown.downDays + ' days)' : '')).join('; ') + '.' : 'none.');
+    // Current downtime, reported first when the line is down today.
+    const downNow = state.downDays.includes(state.day) ? 'The line is down today for repairs. ' + resumeText(state) + ' ' : '';
+    const parts = [];
+    let topic;
+    if (probabilityWords) {
+      parts.push(probabilityTable, ...(machineNames.length ? selected.map(bandLine) : []));
+      topic = 'breakdown-probability';
+    }
+    if (pmWords && !breakdownWords) {
+      if (costWords) parts.push(pmCosts);
+      else if (durationWords) parts.push(pmRule);
+      else if (!probabilityWords) parts.push(pmRule, pmCosts);
+      topic ??= 'preventive-maintenance';
+    }
+    if (breakdownWords && !probabilityWords) {
+      if (costWords && !/\b(HAPPEN\w*|WHAT IF|IF)\b/.test(query)) parts.push(repairCosts);
+      else parts.push(breakdownRule, repairCosts, breakdownHistory);
+      topic ??= 'breakdown-repair';
+    }
+    if (pmWords && breakdownWords && costWords && !parts.includes(pmCosts)) parts.push(pmCosts);
+    if (costWords && !pmWords && !breakdownWords) parts.push(pmCosts, repairCosts);
+    if (thresholdWords && !statusWords) {
+      parts.push('PM threshold: ' + selected.map(machine => machine.name + ' ' + feet(machine.threshold)).join(', ') + '.');
+      topic ??= 'machine-status';
+    }
+    if (statusWords || !parts.length) {
+      // One machine per request: with no machine named, ask which one.
+      if (machineNames.length) parts.push(...selected.map(statusLine));
+      else if (!parts.length) return reply('clarification', downNow + 'Which machine would you like to check: Uncoiler, Roll-Former, Flying Saw or Pay-off Table?', [], 'machine-status');
+      topic ??= 'machine-status';
+    }
+    return reply('answered', downNow + parts.join(' '), [], topic ?? 'machine-costs');
+  }
+  // How results are measured: on-time preparation rate, prepared order profitability, or both.
+  // Only the rules are given; the participant's own rate or profit is not calculated here.
+  const timelinessRule = 'Order completion rate = number of orders prepared on or before their manufacturing due date ÷ ' +
+    'number of orders due by the end of the round, including both prepared and unprepared orders.';
+  const profitRule = 'Prepared order profitability = revenue (market price × order quantity) − cost (unit cost × order quantity) − late preparation penalty, ' +
+    'counted for prepared orders only. At the end of each round it is reported after preventive maintenance and repair costs are subtracted.';
+  if (/\bTIMELINESS\b|\bPUNCTUALITY\b|\bCOMPLETION\b|\bON[ -]?TIME\b.*\b(RATES?|PERCENT\w*|RATIO|SHARE|MEASURE\w*|CALCULAT\w*|COMPUTED|DEFINED|COUNTED)\b/.test(query)) {
+    return reply('answered', timelinessRule, [], 'timeliness-rule');
+  }
+  if (/\b(EVALUAT\w*|SCOR\w*|GRADED|JUDGED|PERFORMANCE|ASSESS\w*|RESULTS?)\b/.test(query) && !products.length && !orders.length) {
+    return reply('answered', 'Results for each round are measured by two outcomes. ' + timelinessRule + ' ' + profitRule, [], 'results-rule');
+  }
+  // Late penalty rule, with each named order's due date and overdue days. Penalty amounts are not calculated here.
+  // Ways of saying an order is late: "late", "overdue", "over / past / after / beyond the due date", "miss the deadline".
+  const lateWords = /\b(LATE|LATER|LATENESS|OVERDUE|DELAY\w*|MISS\w*|EXCEED\w*)\b/.test(query) ||
+    /\b(OVER|PAST|PASS\w*|AFTER|BEYOND|BEHIND)\s+(?:THE\s+|ITS\s+|THEIR\s+)?(?:PRODUCTION\s+|MANUFACTURING\s+|MFG\s+)?(DUE|DEADLINES?|SCHEDULE)\b/.test(query) ||
+    /\b(CAN[’']?T|CANNOT|NOT|DON[’']?T|DOESN[’']?T|FAIL\w*)\b.*\b(ON TIME|IN TIME|BY THE DUE|BY ITS DUE)\b/.test(query);
+  const penaltyQuestion = /\b(PENALT\w*|PENALI[SZ]\w*|LATE FEES?|FINE[SD]?|PUNISH\w*)\b/.test(query) ||
+    (lateWords && /\b(IF|WHAT HAPPENS|WHAT WILL HAPPEN|HAPPEN\w*|CONSEQUENCES?|COST|LOSE|EFFECT|IMPACT)\b/.test(query));
+  if (penaltyQuestion) {
+    const rule = 'Late preparation penalty: 1% of the order’s revenue for each calendar day the order is prepared after its manufacturing due date. ' +
+      'Revenue = market price × order quantity. Orders prepared on or before their due date have no penalty.';
+    const details = orders.map(id => {
+      const order = visibleOrders.find(entry => entry.id === id);
+      return order ? order.id + ': manufacturing due date ' + longDate(order.due) + '. ' + lateness(order) : id + ' is unavailable today.';
+    }).join(' ');
+    return reply('answered', rule + (details ? ' ' + details : ''), [], 'penalty');
+  }
+  // "How is profit calculated?" or "How much do we earn?" with no product named.
+  if ((earnings || /\bPROFIT\w*\b/.test(query)) && !products.length && !orders.length) {
+    return reply('answered', 'Profit is counted for prepared orders only: revenue (market price × order quantity) − cost (unit cost × order quantity) − late preparation penalty. ' +
+      'Orders not prepared by the end of the round add no revenue and no penalty. The round result = total prepared order profitability − preventive maintenance costs − repair costs.', [], 'profit-rule');
+  }
+  if (raw && (cost || price)) return reply('unsupported', 'Raw material price and cost information is unavailable.');
+  if (cost || price || earnings || ['unit-cost','market-price','product-financials'].includes(previousTopic)) {
+    const fields = [];
+    // Questions about earnings, profit or margin get both the price and the cost.
+    if (cost || earnings || (!price && previousTopic !== 'market-price')) fields.push(['cost','Unit cost']);
+    if (price || earnings || (!cost && previousTopic !== 'unit-cost')) fields.push(['price','Market price']);
+    const topic = fields.length === 2 ? 'product-financials' : fields[0][0] === 'cost' ? 'unit-cost' : 'market-price';
+    // "How much will I earn from CO003?" uses the order's product.
+    const financialProducts = products.length ? products : [...new Set(orders
+      .map(id => visibleOrders.find(order => order.id === id)?.product).filter(Boolean))];
+    if (!financialProducts.length) return reply('clarification', 'Which product would you like to check?', [], topic);
+    const text = financialProducts.map(product => {
+      const values = productFinancials[product];
+      return values ? product + ' — ' + fields.map(([key, label]) => label + ': $' + values[key] + '/ft').join(' · ') + '.'
+        : 'Product price and cost data for ' + product + ' are unavailable.';
+    }).join(' ');
+    return reply(financialProducts.every(product => Object.hasOwn(productFinancials, product)) ? 'answered' : 'unavailable', text, [], topic);
+  }
+  // "What raw material does D3550AL10 use?" asks which material, not how much is in stock.
+  const whichMaterial = /\b(WHAT|WHICH)\b/.test(query) && /\b(RAW MATERIALS?|MATERIALS?|COILS?)\b/.test(query) ||
+    /\bMADE (FROM|OF|WITH)\b/.test(query);
+  if (products.length && whichMaterial && !/\b(INVENTORY|STOCK|ON HAND|HOW MUCH|HOW MANY)\b/.test(query)) {
+    const text = products.map(product => materials[product]
+      ? product + ' uses raw material ' + materials[product] + '.'
+      : 'Raw material data for ' + product + ' are unavailable.').join(' ');
+    return reply(products.every(product => materials[product]) ? 'answered' : 'unavailable', text, [], 'material-mapping');
+  }
+  if (raw) {
+    const selected = [...new Set([...rawCodes, ...aliasCodes,
+      ...products.map(product => materials[product]).filter(Boolean)])];
+    if (!selected.length && products.length) return reply('unavailable', 'Raw material data for the requested product are unavailable.');
+    const upcoming = deliveries;
+    // One item per request: with no material named, ask which one.
+    if (!selected.length) {
+      return {...reply('clarification', 'Which raw material' + (upcoming ? '’s delivery' : '') + ' would you like to check: 5.210S422 (stainless steel), 5.210GA20 (galvanized) or 5.210AL40 (aluminum)?', [], 'raw-inventory'),
+        pending:upcoming ? 'raw-delivery' : 'raw-inventory'};
+    }
+    let codes = selected;
+    if (upcoming && !selected.length) {
+      const nextArrival = code => visibleArrivals(today).filter(entry => entry.material === code && entry.date > today)
+        .map(entry => entry.date).sort()[0];
+      codes = codes.filter(nextArrival).sort((a, b) => nextArrival(a).localeCompare(nextArrival(b)));
+      if (!codes.length) return reply('answered', 'No further raw material deliveries are scheduled for this round.', [], 'raw-inventory');
+    }
+    const coilNote = /\bHOW MANY\b/.test(query) && /\bCOILS?\b/.test(query) ? 'Raw material inventory is tracked in feet. ' : '';
+    const text = codes.map(code => {
+      const receipts = visibleArrivals(today).filter(entry => entry.material === code && entry.date > today);
+      const expected = receipts.map(entry => feet(entry.quantityFt) + ' expected on ' + longDate(entry.date) +
+        (entry.delayedFrom ? ' (delayed from ' + longDate(entry.delayedFrom) + ')' : '') + '.').join(' ');
+      // A delivery that arrived this morning is already in stock.
+      const arrivedToday = visibleArrivals(today).filter(entry => entry.material === code && entry.date === today)
+        .map(entry => feet(entry.quantityFt) + ' arrived today' + (entry.delayedFrom ? ' (delayed from ' + longDate(entry.delayedFrom) + ')' : '') + ' and is in stock.').join(' ');
+      if (upcoming) return code + ': ' + ([arrivedToday, expected].filter(Boolean).join(' ') || 'No further deliveries are scheduled for this round.');
+      const quantity = state.raw[code];
+      if (quantity === undefined) return code + ': current raw material inventory is unavailable.';
+      return code + ' raw material inventory: ' + feet(quantity) + '.' + (!quantity && expected ? ' ' + expected : '');
+    }).join(' ');
+    return reply(!upcoming && codes.some(code => !Object.hasOwn(state.raw, code)) ? 'unavailable' : 'answered', coilNote + text, [], 'raw-inventory');
+  }
+  // Production rate, or how long a quantity, product or order takes to run (changeover excluded).
+  const rateWords = /\b(PRODUCTION RATES?|RUN RATES?|RATES?|HOW FAST|SPEED|PER HOUR|FT\/H)\b/.test(query);
+  const durationWords = /\b(HOW LONG|HOURS?|HOW MUCH TIME|TIME)\b/.test(query) && /\b(MAKE|PRODUCE|PRODUCTION|RUN|TAKES?|NEED)\b/.test(query);
+  if ((rateWords || durationWords || previousTopic === 'production-rate') && (products.length || orders.length || rateWords)) {
+    const runs = [];
+    for (const id of orders) {
+      const order = visibleOrders.find(entry => entry.id === id);
+      if (!order) return reply('unavailable', id + ' is unavailable today.');
+      runs.push({product: order.product, quantity: order.quantity, label: order.id});
+    }
+    // A quantity such as "10000", "10,000 ft" or "10k" outside product and order codes.
+    const amount = otherText.match(/\b(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(K\b)?/);
+    const quantity = amount ? parseFloat(amount[1].replace(/,/g, '')) * (amount[2] ? 1000 : 1) : null;
+    for (const product of products) {
+      if (!runs.some(run => run.product === product)) runs.push({product, quantity});
+    }
+    if (!runs.length) return reply('clarification', 'Which product would you like to check? Production rates differ by product.', [], 'production-rate');
+    const text = runs.map(({product, quantity, label}) => {
+      const rate = rates[product];
+      if (!rate) return 'The production rate for ' + product + ' is unavailable.';
+      const rateText = product + ' production rate: ' + format.format(rate) + ' ft/h.';
+      if (!quantity) return rateText;
+      return (label ? label + ': ' : '') + feet(quantity) + ' of ' + product + ' takes ' +
+        formatDuration(quantity / rate * 60) + ' of production time (' + format.format(rate) + ' ft/h), not including changeover.';
+    }).join(' ');
+    return reply(runs.every(run => rates[run.product]) ? 'answered' : 'unavailable', text, [], 'production-rate');
+  }
+  // Daily production time is shown on screen.
+  if (!products.length && !orders.length &&
+    /\b(HOURS?|PRODUCTION TIME|AVAILABLE TIME|TIME AVAILABLE|TIME LEFT|SHIFT)\b/.test(query)) {
+    if (state.downDays.includes(state.day)) {
+      return reply('answered', 'Available production time today: 0 h. The line is down for repairs. ' + resumeText(state), [], 'production-time');
+    }
+    return reply('answered', 'Available daily production time: ' + dailyHours + ' h. Changeover time counts toward this limit.', [], 'production-time');
+  }
+  // Lead time and capacity are not offered.
+  if (/\b(LEAD TIME|DELIVERY|SHIPMENT|CAPACITY)\b/.test(query) ||
+    (products.length && /\b(HOW LONG|HOURS?)\b/.test(query))) {
+    return reply('unsupported', 'I don’t have information on that request yet.');
+  }
+  const inventoryFollowUp = previousTopic === 'finished-goods-inventory';
+  const canFill = /\b(MAKE|PRODUCE|FULFIL\w*|COVER\w*|READY|PREPARE\w*|FILL|COMPLETE)\b/.test(query);
+  // "How many days late is CO002?" asks about timing, not stock.
+  const timingOnly = /\b(LATE|OVERDUE|PAST DUE|DUE)\b/.test(query) && !/\b(STOCK|INVENTORY|ENOUGH|ON HAND)\b/.test(query);
+  if (orders.length && (stock || finished || canFill) && !timingOnly) {
+    if (orders.length > 1) return reply('clarification', 'Which customer order would you like to check first?');
+    const order = visibleOrders.find(entry => entry.id === orders[0]);
+    if (!order) return reply('unavailable', 'That customer order is unavailable today.');
+    if (Object.hasOwn(state.preparedOrders, order.id)) return reply('answered', order.id + ' has already been prepared.', [], 'order-stock');
+    if (products.length && (products.length > 1 || products[0] !== order.product)) {
+      return reply('clarification', 'Which product or customer order would you like to check?');
+    }
+    if (!Object.hasOwn(state.finished, order.product)) {
+      return reply('unavailable', 'Finished goods inventory for ' + order.product + ' is unavailable.');
+    }
+    const quantity = state.finished[order.product];
+    const shortage = order.quantity - quantity;
+    const material = materials[order.product];
+    return reply('answered', order.id + ' requires ' + feet(order.quantity) + ' of ' + order.product +
+      '. Current stock is ' + feet(quantity) + '. ' +
+      (shortage > 0 ? 'Current stock is ' + feet(shortage) + ' short of the order quantity.' +
+        // "Can I make CO004?" also reports the raw material the shortfall would draw on.
+        (canFill && Object.hasOwn(state.raw, material) ? ' ' + material + ' raw material inventory: ' + feet(state.raw[material]) + '.' +
+          // As in raw material answers, an empty stock also reports the expected deliveries.
+          (state.raw[material] ? '' : visibleArrivals(today).filter(entry => entry.material === material && entry.date > today)
+            .map(entry => ' ' + feet(entry.quantityFt) + ' expected on ' + longDate(entry.date) +
+              (entry.delayedFrom ? ' (delayed from ' + longDate(entry.delayedFrom) + ')' : '') + '.').join('')) : '') :
+        'Current stock covers the order quantity.'), [], 'order-stock');
+  }
+  // "CO003" or "When is CO001 due?": the order's details as shown in Customer Orders.
+  if (orders.length) {
+    const text = orders.map(id => {
+      const order = visibleOrders.find(entry => entry.id === id);
+      return order ? order.id + ': ' + feet(order.quantity) + ' of ' + order.product + ' (raw material ' +
+        materials[order.product] + '), manufacturing due date ' + longDate(order.due) + '. ' + lateness(order)
+        : id + ' is unavailable today.';
+    }).join(' ');
+    return reply(orders.every(id => visibleOrders.some(order => order.id === id)) ? 'answered' : 'unavailable', text, [], 'customer-orders');
+  }
+  // "Which orders are due tomorrow?" or "What orders do I have?"
+  if (orderWords) {
+    let list = visibleOrders;
+    let label = 'Customer orders';
+    if (/\bTOMORROW\b/.test(query)) {
+      const tomorrow = addDays(today, 1);
+      list = list.filter(order => order.due === tomorrow);
+      label = 'Customer orders due tomorrow (' + longDate(tomorrow) + ')';
+    } else if (/\bTODAY\b/.test(query) && /\bDUE\b/.test(query)) {
+      list = list.filter(order => order.due === today);
+      label = 'Customer orders due today (' + longDate(today) + ')';
+    } else if (/\b(OVERDUE|LATE|PAST DUE)\b/.test(query)) {
+      list = list.filter(order => order.due < today && orderStatus(order) === 'Open');
+      label = 'Open customer orders past their manufacturing due date';
+    }
+    if (/\b(OPEN|REMAINING|OUTSTANDING|UNPREPARED|NOT PREPARED|LEFT)\b/.test(query)) {
+      list = list.filter(order => orderStatus(order) === 'Open');
+      label = 'Open ' + label.charAt(0).toLowerCase() + label.slice(1);
+    } else if (/\bPREPARED\b/.test(query)) {
+      list = list.filter(order => orderStatus(order) === 'Prepared');
+      label = 'Prepared ' + label.charAt(0).toLowerCase() + label.slice(1);
+    }
+    if (products.length) {
+      list = list.filter(order => products.includes(order.product));
+      label += ' for ' + products.join(', ');
+    } else if (rawCodes.length || aliasCodes.length) {
+      const codes = [...rawCodes, ...aliasCodes];
+      list = list.filter(order => codes.includes(materials[order.product]));
+      label += ' using ' + codes.join(', ');
+    }
+    const listStatus = order => {
+      const overdue = daysBetween(order.due, today);
+      return orderStatus(order) === 'Open' && overdue > 0 ? 'Open, overdue by ' + plural(overdue) : orderStatus(order);
+    };
+    const prefix = stock && products.length ? products.filter(product => Object.hasOwn(state.finished, product))
+      .map(product => product + ' finished goods inventory: ' + feet(state.finished[product]) + '. ').join('') : '';
+    const text = list.length ? label + ': ' + list.map(order => order.id + ' — ' + order.product + ', ' +
+      feet(order.quantity) + ', due ' + shortDate.format(new Date(order.due)) + ' (' + listStatus(order) + ')').join('; ') + '.'
+      : label + ': none.';
+    return reply('answered', prefix + text, [], 'customer-orders');
+  }
+  if (products.length && (stock || finished || inventoryFollowUp || query.trim() === products[0])) {
+    const text = products.map(product => Object.hasOwn(state.finished, product)
+      ? product + ' finished goods inventory: ' + feet(state.finished[product]) + '.'
+      : 'Finished goods inventory for ' + product + ' is unavailable.').join(' ');
+    return reply(products.every(product => Object.hasOwn(state.finished, product)) ? 'answered' : 'unavailable', text, [], 'finished-goods-inventory');
+  }
+  // One item per request: with no product named, ask which one.
+  if (finished) return reply('clarification', 'Which product’s finished goods inventory would you like to check: ' + offeredProducts.join(', ') + '?', [], 'finished-goods-inventory');
+  if (stock) return reply('clarification', 'Are you asking about finished goods or raw materials?');
+  return reply('unsupported', 'I don’t have information on that request yet.');
+}
+
+// Process tracing: each answer is shown once, then closes when the participant does anything else.
+// "View again" reopens it; only one answer is open at a time. Every opening and closing is logged with its duration.
+let openAnswer = null;
+function appendInformationReply(record) {
+  const item = document.createElement('li');
+  const line = document.createElement('div');
+  line.className = 'question-line';
+  const question = document.createElement('p');
+  question.textContent = 'You: ' + record.question;
+  const again = document.createElement('button');
+  again.type = 'button';
+  again.className = 'view-again';
+  again.textContent = 'View again';
+  again.setAttribute('aria-label', 'View the answer to “' + record.question + '” again');
+  again.hidden = true;
+  line.append(question, again);
+  const answer = document.createElement('div');
+  answer.className = 'answer';
+  const text = document.createElement('p');
+  text.textContent = record.text;
+  answer.append(text);
+  if (record.inventory.length) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'table-wrap';
+    const table = document.createElement('table');
+    table.setAttribute('aria-label', 'Finished goods currently in stock');
+    const header = table.createTHead().insertRow();
+    for (const label of ['Product', 'In stock (ft)']) {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = label;
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    for (const {product, quantityFt} of record.inventory) {
+      const row = body.insertRow();
+      row.insertCell().textContent = product;
+      row.insertCell().textContent = format.format(quantityFt);
+      row.cells[1].className = 'numeric';
+    }
+    wrapper.append(table);
+    answer.append(wrapper);
+  }
+  item.append(line, answer);
+  requestHistory.append(item);
+  const entry = {item, answer, again, record};
+  again.addEventListener('click', () => showAnswer(entry, 'view again'));
+  showAnswer(entry, 'asked');
+  byId('answer-hint').hidden = false;
+}
+function showAnswer(entry, how) {
+  closeOpenAnswer(how === 'asked' ? 'new request' : 'another answer opened');
+  entry.answer.hidden = false;
+  entry.again.hidden = true;
+  openAnswer = {...entry, how, openedAt:Date.now()};
+  if (how === 'view again') {
+    logEvent('answer_viewed_again', {requestSequence:entry.record.sequence, question:entry.record.question, topic:entry.record.topic,
+      detail:'Asked on ' + dateLabel.format(new Date(entry.record.date))});
+  }
+}
+function closeOpenAnswer(reason) {
+  if (!openAnswer) return;
+  const {answer, again, record, how, openedAt} = openAnswer;
+  openAnswer = null;
+  answer.hidden = true;
+  again.hidden = false;
+  logEvent('answer_closed', {requestSequence:record.sequence, question:record.question, topic:record.topic,
+    viewSeconds:Math.round((Date.now() - openedAt) / 100) / 10, detail:(how === 'asked' ? 'First view' : 'View again') + '; closed by: ' + reason});
+}
+// Any other operation on the page closes the open answer: a completed click or tap elsewhere, a change to any field,
+// or typing. Closing on "click" (not on pointer down) keeps the page from shifting under the pointer mid-click.
+document.addEventListener('click', event => {
+  if (!openAnswer || openAnswer.answer.contains(event.target)) return;
+  if (event.target.closest('.view-again')) return;
+  closeOpenAnswer('other action');
+}, true);
+for (const type of ['input', 'change']) {
+  document.addEventListener(type, event => {
+    if (!openAnswer || openAnswer.answer.contains(event.target)) return;
+    closeOpenAnswer('other action');
+  }, true);
+}
+document.addEventListener('keydown', event => {
+  if (!openAnswer || ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(event.key)) return;
+  if (event.key === 'Enter' && event.target === questionInput) return;
+  closeOpenAnswer('other action');
+}, true);
+
+// ---------------------------------------------------------------- Voice input (English)
+// Uses the browser's speech recognition (Chrome, Edge, Safari). The transcript is placed in the question box;
+// the participant reviews it and submits. Each request records whether it was typed, spoken, or spoken then edited.
+const voiceButton = byId('voice-button');
+const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognizer = null;
+let voiceTranscript = '';
+let inputMethod = 'typed';
+voiceButton.hidden = !SpeechRecognitionApi;
+function setVoiceState(listening) {
+  voiceButton.setAttribute('aria-pressed', String(listening));
+  byId('voice-label').textContent = listening ? 'Stop' : 'Speak';
+}
+function stopVoiceInput() {
+  if (recognizer) {
+    recognizer.onend = null;
+    recognizer.abort();
+    recognizer = null;
+  }
+  setVoiceState(false);
+  byId('voice-status').textContent = '';
+}
+voiceButton.addEventListener('click', () => {
+  if (recognizer) {
+    recognizer.stop();
+    return;
+  }
+  recognizer = new SpeechRecognitionApi();
+  recognizer.lang = 'en-US';
+  recognizer.interimResults = true;
+  recognizer.continuous = false;
+  recognizer.maxAlternatives = 1;
+  let errorShown = false;
+  recognizer.onresult = event => {
+    const transcript = Array.from(event.results, result => result[0].transcript).join(' ').trim();
+    questionInput.value = transcript;
+    requestButton.disabled = !transcript;
+    if (event.results[event.results.length - 1].isFinal) {
+      voiceTranscript = transcript;
+      inputMethod = 'voice';
+    }
+  };
+  recognizer.onerror = event => {
+    errorShown = true;
+    byId('voice-status').textContent = event.error === 'not-allowed' || event.error === 'service-not-allowed'
+      ? 'Microphone access is blocked. Allow the microphone for this page in your browser, or type your question.'
+      : event.error === 'no-speech' ? 'No speech was detected. Select Speak to try again, or type your question.'
+      : 'Voice input is not available right now. Please type your question.';
+    logEvent('voice_input_error', {detail:event.error});
+  };
+  recognizer.onend = () => {
+    recognizer = null;
+    setVoiceState(false);
+    if (!errorShown) byId('voice-status').textContent = voiceTranscript ? 'Check the text, edit it if needed, then select Request information.' : '';
+    questionInput.focus();
+  };
+  try {
+    recognizer.start();
+  } catch {
+    recognizer = null;
+    byId('voice-status').textContent = 'Voice input is not available right now. Please type your question.';
+    return;
+  }
+  setVoiceState(true);
+  byId('voice-status').textContent = 'Listening… ask your question in English.';
+  logEvent('voice_input_started');
+});
+questionInput.addEventListener('input', () => {
+  requestButton.disabled = !questionInput.value.trim();
+  // Typing after speaking marks the request as spoken then edited.
+  if (voiceTranscript) inputMethod = questionInput.value === voiceTranscript ? 'voice' : 'voice-edited';
+});
+byId('request-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const question = questionInput.value;
+  if (!question.trim() || simulation.day >= dates.length) return;
+  stopVoiceInput();
+  const record = {
+    episode: episodeNumber,
+    timestamp: new Date().toISOString(),
+    date: dates[simulation.day],
+    phase: simulation.phase,
+    sequence: informationRequests.length + 1,
+    question,
+    inputMethod,
+    voiceTranscript:voiceTranscript || null,
+    ...answerInformationRequest(question, simulation, informationRequests.at(-1)),
+  };
+  informationRequests.push(record);
+  logEvent('information_request', {requestSequence:record.sequence, question:record.question,
+    inputMethod:record.inputMethod, voiceTranscript:record.voiceTranscript ?? undefined,
+    outcome:record.outcome, topic:record.topic, answer:record.text +
+      (record.inventory.length ? ' ' + record.inventory.map(entry => entry.product + ': ' + entry.quantityFt + ' ft').join('; ') : '')});
+  appendInformationReply(record);
+  questionInput.value = '';
+  voiceTranscript = '';
+  inputMethod = 'typed';
+  requestButton.disabled = true;
+  questionInput.focus();
+});
+renderProductionDay();
+const welcomeContent = byId('welcome-content');
+const helpContent = byId('help-content');
+helpContent.replaceChildren(...Array.from(welcomeContent.children, element => element.cloneNode(true)));
+byId('instructions').addEventListener('click', () => {
+  logEvent('instructions_opened');
+  byId('help').showModal();
+});
+byId('help').addEventListener('close', () => logEvent('instructions_closed'));
+byId('research-parameters').addEventListener('click', () => logEvent('research_parameters_opened'));
+for (const content of [welcomeContent, helpContent]) {
+  content.querySelector('[data-explore]').addEventListener('click', () => {
+    if (content === helpContent) logEvent('explore_line35_clicked', {detail:'Instructions'});
+    content.querySelector('[data-explore-status]').textContent = 'The Line 35 overview is coming soon.';
+  });
+}
+const participantInput = byId('participant-id');
+participantInput.addEventListener('input', () => {
+  byId('start-episode').disabled = !participantInput.value.trim();
+});
+byId('start-episode').addEventListener('click', () => {
+  participantId = participantInput.value.trim();
+  if (!participantId) return;
+  buildRounds(participantId);
+  startEpisode(0);
+});
+</script>
+</body>
+</html>
